@@ -190,7 +190,7 @@ fun MoneyScreen(go: (String) -> Unit) {
                     IconButton(onClick = { vm.shift(1) }) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Next month") }
                 }
             }
-            item { MoneyFocal(ins, month, today) }
+            item { MoneyFocal(ins, month, today, limitedCumulative(tx, cats, month, today)) }
             item { QuickAddBar(Modifier.padding(top = 16.dp)) { msg -> vm.messages.tryEmit(msg) } }
             if (pending.isNotEmpty()) item {
                 Surface(
@@ -232,7 +232,7 @@ fun MoneyScreen(go: (String) -> Unit) {
                 if (over.isNotEmpty() || i.recurringShare > 0.0) item {
                     Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         over.take(2).forEach { p ->
-                            InsightLine(Icons.Rounded.TrendingUp, colors.moneyDown, "${p.name} is on pace to overshoot by ${Inr.format(p.projectedOvershootMinor)} this month")
+                            InsightLine(Icons.Rounded.TrendingUp, colors.moneyDown, "${p.name} is on pace to overshoot by ${wholeRupees(p.projectedOvershootMinor)} this month")
                         }
                         if (i.totalSpentMinor > 0 && i.recurringShare >= 0.05) {
                             InsightLine(Icons.Rounded.Autorenew, MaterialTheme.colorScheme.secondary, "Recurring payments are ${(i.recurringShare * 100).toInt()}% of spending")
@@ -333,7 +333,7 @@ private fun pendingSourceLine(p: List<MoneyTransactionEntity>): String {
 
 /** The one focal number on this screen: what's left of the budget, or what's been spent when no limits exist. */
 @Composable
-private fun MoneyFocal(ins: MonthInsights?, month: YearMonth, today: LocalDate) {
+private fun MoneyFocal(ins: MonthInsights?, month: YearMonth, today: LocalDate, limitedSeries: List<Long>) {
     val colors = LocalCategoryColors.current
     val reduce = LocalReduceMotion.current
     val i = ins ?: return
@@ -360,12 +360,32 @@ private fun MoneyFocal(ins: MonthInsights?, month: YearMonth, today: LocalDate) 
             },
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (i.dailyCumulativeMinor.size >= 2 && i.dailyCumulativeMinor.last() > 0) {
+        // With limits, the chart tracks only budgeted categories so it agrees with "left"; without, total spend and no pace line.
+        val series = if (hasLimits) limitedSeries else i.dailyCumulativeMinor
+        if (series.size >= 2 && series.last() > 0) {
             Spacer(Modifier.height(16.dp))
-            PaceChart(i.dailyCumulativeMinor, i.totalLimitMinor, month.lengthOfMonth(), Modifier.fillMaxWidth().height(120.dp))
+            PaceChart(series, if (hasLimits) i.totalLimitMinor else 0L, month.lengthOfMonth(), Modifier.fillMaxWidth().height(120.dp))
         }
     }
 }
+
+/** Daily running total of confirmed spend in categories that have a monthly limit, day 1 to today (or month end). */
+private fun limitedCumulative(tx: List<MoneyTransactionEntity>, cats: List<MoneyCategoryEntity>, month: YearMonth, today: LocalDate): List<Long> {
+    val limited = cats.filter { it.monthlyLimitMinor != null && !it.archived }.map { it.id }.toSet()
+    if (limited.isEmpty()) return emptyList()
+    val days = when {
+        month.isBefore(YearMonth.from(today)) -> month.lengthOfMonth()
+        month.isAfter(YearMonth.from(today)) -> 0
+        else -> today.dayOfMonth
+    }
+    val start = month.atDay(1).toEpochDay()
+    val byDay = tx.filter { it.type == MoneyType.EXPENSE && it.categoryId in limited }.groupBy { (it.date - start).toInt() }
+    var run = 0L
+    return (0 until days).map { d -> run += byDay[d].orEmpty().sumOf { it.amountMinor }; run }
+}
+
+/** Projections are estimates, so show them in whole rupees rather than false paise precision. */
+private fun wholeRupees(minor: Long) = Inr.format(((minor + 50) / 100) * 100)
 
 /** Cumulative spend line against an even-pace line from 0 to the monthly limit. */
 @Composable
@@ -389,7 +409,7 @@ private fun PaceChart(cumulative: List<Long>, limitMinor: Long, daysInMonth: Int
             drawCircle(line, 5.dp.toPx(), Offset((cumulative.size - 1) * stepX, y(last)))
         }
         if (paceNow != null) Text(
-            if (over) "${Inr.format(last - paceNow)} over even pace" else "${Inr.format(paceNow - last)} under even pace",
+            if (over) "${wholeRupees(last - paceNow)} over even pace" else "${wholeRupees(paceNow - last)} under even pace",
             style = MaterialTheme.typography.labelMedium,
             color = if (over) line else LocalCategoryColors.current.moneyUp, modifier = Modifier.padding(top = 6.dp),
         )

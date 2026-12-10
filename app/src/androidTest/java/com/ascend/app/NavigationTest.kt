@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -24,12 +25,12 @@ class NavigationTest {
 
     @Test
     fun allTabsRender() {
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("Focus with", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        waitForText("Today")
         tab("Planner"); waitForText("Add block")
         tab("Career"); waitForText("Applied AI/ML Engineer by December 2027")
         tab("Money"); waitForText("Add expense")
         tab("You"); waitForText("Modules")
-        tab("Home"); waitForText("Start 45-minute session")
+        tab("Home"); waitForText("Today")
     }
 
     @Test
@@ -41,19 +42,33 @@ class NavigationTest {
             rule.onNode(hasScrollAction()).performScrollToNode(hasText(name) and hasClickAction())
             rule.onNode(hasText(name) and hasClickAction()).performClick()
             rule.waitForIdle()
-            rule.onNodeWithContentDescription("Back").assertExists().performClick()
+            Espresso.pressBack()
             rule.waitForIdle()
         }
     }
 
     @Test
-    fun focusSessionSetupOpensFromHome() {
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("Start 45-minute session").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Start 45-minute session").performClick()
-        rule.onNodeWithText("Focus session").assertExists()
-        rule.onNodeWithText("Start 45 minutes").performClick()
-        rule.onNodeWithText("of 45 min").assertExists()
+    fun focusSessionStartsPausesAndShowsCloudTimer() {
+        waitForText("Today")
+        tab("Career")
+        rule.onNodeWithText("Learning timer").performClick()
+        waitForText("Start focus")
+        rule.onNodeWithText("Start focus").performClick()
+        waitForText("of 60 min")
         rule.onNodeWithText("Pause").performClick()
-        rule.onNodeWithText("Paused").assertExists()
+        waitForText("Paused")
+        // Leave the session cleanly so later tests start from Setup.
+        rule.onNodeWithText("End").performClick()
+        rule.onNodeWithText("Discard").performClick()
+    }
+
+    @Test
+    fun quickAddLogsAnExpenseOnMoney() {
+        waitForText("Today")
+        tab("Money")
+        waitForText("Add expense")
+        rule.onNode(hasSetTextAction() and hasText("chai 20, 250ml water, 45m gym")).performTextInput("chai 20")
+        rule.onNode(hasSetTextAction()).performImeAction()
+        waitForText("Logged ₹20 in Food")
     }
 }

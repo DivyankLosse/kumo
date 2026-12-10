@@ -1,5 +1,7 @@
 package com.ascend.app.ui.screens
 
+import androidx.compose.foundation.combinedClickable
+
 import com.ascend.app.ui.theme.Motion
 
 import com.ascend.app.ui.theme.LocalReduceMotion
@@ -371,7 +373,7 @@ private fun TimelineRow(
     var menu by remember { mutableStateOf(false) }
     // Capsule height follows duration, so a 2 h block visibly outweighs a 15 min one.
     val capsule = (Metrics.duration(t) * 0.9f).dp.coerceIn(56.dp, 200.dp)
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable(onClickLabel = "Edit ${t.title}", onClick = onEdit)) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).combinedClickable(onClickLabel = "Edit ${t.title}", onLongClickLabel = "More actions", onLongClick = { menu = true }, onClick = onEdit)) {
         Column(Modifier.width(48.dp).padding(top = 6.dp)) {
             Text(ScheduleRules.format(t.startMin), style = MaterialTheme.typography.labelMedium, color = if (isNow) color else MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -420,7 +422,6 @@ private fun TimelineRow(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CheckMark(t.completed, color, onToggle, t.title)
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreHoriz, "More for ${t.title}", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
                 DropdownMenu(menu, { menu = false }) {
                     if (cat.focusable) DropdownMenuItem({ Text("Start focus") }, { menu = false; onFocus() }, leadingIcon = { Icon(Icons.Rounded.Timer, null) })
                     if (!OverloadAnalyzer.isFixed(t)) {

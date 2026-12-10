@@ -447,7 +447,7 @@ private fun MoneyStrip(ins: com.ascend.app.domain.MonthInsights, pending: Int, o
                     color = if (hasLimits && ins.leftMinor < 0) colors.moneyDown else MaterialTheme.colorScheme.onSurface,
                 )
                 ins.pace.firstOrNull { it.overPace }?.let {
-                    Text("${it.name} is on pace to overshoot by ${Inr.format(it.projectedOvershootMinor)}", style = MaterialTheme.typography.bodySmall, color = colors.moneyDown)
+                    Text("${it.name} is on pace to overshoot by ${Inr.format(((it.projectedOvershootMinor + 50) / 100) * 100)}", style = MaterialTheme.typography.bodySmall, color = colors.moneyDown)
                 } ?: Text(if (hasLimits) "of ${Inr.format(ins.totalLimitMinor)} budgeted" else "Set monthly limits in Money", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (pending > 0) Text("$pending to review", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
