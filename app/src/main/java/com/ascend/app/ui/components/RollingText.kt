@@ -30,21 +30,31 @@ fun RollingText(text: String, value: Long, style: TextStyle, color: Color, modif
     var previous by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(value) }
     val up = value >= previous
     androidx.compose.runtime.SideEffect { previous = value }
-    // One spoken value for TalkBack; digits keyed from the right so "₹999" -> "₹1,000" only rolls what changed.
+    // One spoken value for TalkBack. Only the number rolls, keyed from its right end, so "₹999" -> "₹1,000"
+    // rolls just the digits that changed while the "₹" prefix and " left" suffix stay put.
+    val first = text.indexOfFirst { it.isDigit() }
+    val last = text.indexOfLast { it.isDigit() }
+    val prefix = if (first < 0) text else text.substring(0, first)
+    val number = if (first < 0) "" else text.substring(first, last + 1)
+    val suffix = if (first < 0) "" else text.substring(last + 1)
     Row(modifier.clearAndSetSemantics { contentDescription = text }) {
-        text.forEachIndexed { i, ch ->
-            key(text.length - i) { AnimatedContent(
-                targetState = ch,
-                transitionSpec = {
-                    if (reduce) fadeIn(spring(stiffness = 10_000f)) togetherWith fadeOut(spring(stiffness = 10_000f))
-                    else {
-                        val dir = if (up) 1 else -1
-                        (slideInVertically(spring(dampingRatio = 1f, stiffness = 320f)) { h -> dir * h } + fadeIn()) togetherWith
-                            (slideOutVertically(spring(dampingRatio = 1f, stiffness = 320f)) { h -> -dir * h } + fadeOut())
-                    }
-                },
-                label = "digit",
-            ) { c -> Text(c.toString(), style = style, color = color, maxLines = 1) } }
+        if (prefix.isNotEmpty()) Text(prefix, style = style, color = color, maxLines = 1)
+        number.forEachIndexed { i, ch ->
+            key(number.length - i) {
+                AnimatedContent(
+                    targetState = ch,
+                    transitionSpec = {
+                        if (reduce) fadeIn(spring(stiffness = 10_000f)) togetherWith fadeOut(spring(stiffness = 10_000f))
+                        else {
+                            val dir = if (up) 1 else -1
+                            (slideInVertically(spring(dampingRatio = 1f, stiffness = 320f)) { h -> dir * h } + fadeIn()) togetherWith
+                                (slideOutVertically(spring(dampingRatio = 1f, stiffness = 320f)) { h -> -dir * h } + fadeOut())
+                        }
+                    },
+                    label = "digit",
+                ) { c -> Text(c.toString(), style = style, color = color, maxLines = 1) }
+            }
         }
+        if (suffix.isNotEmpty()) Text(suffix, style = style, color = color, maxLines = 1)
     }
 }
