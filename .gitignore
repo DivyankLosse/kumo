@@ -7,3 +7,4 @@ local.properties
 rive/kumo/build/
 .kotlin/
 .claude/
+.DS_Store

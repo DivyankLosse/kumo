@@ -13,20 +13,6 @@ import com.ascend.app.domain.*
 import com.ascend.app.ui.components.*
 import com.ascend.app.ui.navigation.appViewModel
 import com.ascend.app.ui.theme.LocalCategoryColors
-import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.compose.common.component.rememberLineComponent
-import com.patrykandpatrick.vico.compose.common.fill
-import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
-import com.patrykandpatrick.vico.core.cartesian.layer.ColumnCartesianLayer
-import com.patrykandpatrick.vico.core.common.shape.CorneredShape
 import kotlinx.coroutines.flow.combine
 
 private const val WEEKS = 8
@@ -79,25 +65,11 @@ class AnalyticsViewModel(private val c: AppContainer) : BaseViewModel() {
 }
 
 @Composable
-private fun VicoColumns(values: List<Number>, labels: List<String>, color: Color, description: String) {
-    val producer = remember { CartesianChartModelProducer() }
-    LaunchedEffect(values) {
-        if (values.isNotEmpty()) producer.runTransaction { columnSeries { series(values) } }
-    }
+private fun WeekColumns(values: List<Number>, labels: List<String>, color: Color, description: String) {
     if (values.isEmpty()) return
-    val formatter = remember(labels) { CartesianValueFormatter { _, x, _ -> labels.getOrElse(x.toInt()) { "" } } }
-    CartesianChartHost(
-        rememberCartesianChart(
-            rememberColumnCartesianLayer(
-                ColumnCartesianLayer.ColumnProvider.series(
-                    rememberLineComponent(fill = fill(color), thickness = 14.dp, shape = CorneredShape.rounded(allPercent = 40)),
-                ),
-            ),
-            startAxis = VerticalAxis.rememberStart(),
-            bottomAxis = HorizontalAxis.rememberBottom(valueFormatter = formatter),
-        ),
-        producer,
-        Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = description },
+    BarChart(
+        values.map { it.toFloat() }, labels.map { it.substringBefore(' ') }, color,
+        highlightIndex = values.lastIndex, contentDescription = description,
     )
 }
 
@@ -115,14 +87,14 @@ fun AnalyticsScreen(onBack: () -> Unit) {
             Text("Last $WEEKS weeks, from your own logs only.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SectionTitle("Plan completion")
             AscendCard {
-                VicoColumns(weeks.map { it.completion }, labels, MaterialTheme.colorScheme.primary,
+                WeekColumns(weeks.map { it.completion }, labels, MaterialTheme.colorScheme.primary,
                     "Weekly plan completion percent: " + weeks.joinToString { "${it.label} ${it.completion}%" })
             }
         }
         item {
             SectionTitle("Career hours")
             AscendCard {
-                VicoColumns(weeks.map { it.careerHours }, labels, cat.of(Category.CAREER),
+                WeekColumns(weeks.map { it.careerHours }, labels, cat.of(Category.CAREER),
                     "Career hours per week: " + weeks.joinToString { "${it.label} ${it.careerHours.fmt()}" })
                 Text("Target: 28 h/week (4 h × 7)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

@@ -3,7 +3,7 @@ package com.ascend.app.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,7 +18,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
@@ -36,8 +38,8 @@ import com.ascend.app.domain.Category
 import com.ascend.app.domain.Clock
 import com.ascend.app.domain.FocusTimer
 import com.ascend.app.domain.SystemWallClock
-import com.ascend.app.domain.Fur
-import com.ascend.app.ui.companion.*
+import com.ascend.app.ui.brand.BurstMark
+import com.ascend.app.ui.brand.CloudMark
 import com.ascend.app.ui.components.ActivityRings
 import com.ascend.app.ui.components.ChipRow
 import com.ascend.app.ui.components.RingSpec
@@ -70,8 +72,6 @@ class FocusViewModel(
     val category = MutableStateFlow(Category.entries.firstOrNull { it.name == category && it.focusable } ?: Category.CAREER)
     val minutes = MutableStateFlow(minutes ?: 45)
     val phase = MutableStateFlow<FocusPhase>(FocusPhase.Loading)
-    val companion = c.focus.observeCompanion().state(null)
-    val gear = c.focus.observeGear().map { l -> l.filter { it.equipped }.map { it.itemId }.toSet() }.state(emptySet())
     private var linkedTaskId = taskId
 
     init {
@@ -145,9 +145,6 @@ class FocusViewModel(
 fun FocusScreen(initialCategory: String, taskId: Long?, initialMinutes: Int?, onBack: () -> Unit, go: (String) -> Unit) {
     val vm = appViewModel(key = "focus-$taskId-$initialCategory-$initialMinutes") { FocusViewModel(it, taskId, initialCategory, initialMinutes) }
     val phase by vm.phase.collectAsState()
-    val companion by vm.companion.collectAsState()
-    val gear by vm.gear.collectAsState()
-    val fur = companion?.fur?.let { runCatching { Fur.valueOf(it) }.getOrNull() } ?: Fur.HONEY
     var confirmLeave by remember { mutableStateOf(false) }
 
     BackHandler(enabled = phase is FocusPhase.Running) { confirmLeave = true }
@@ -160,14 +157,14 @@ fun FocusScreen(initialCategory: String, taskId: Long?, initialMinutes: Int?, on
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         AnimatedContent(
             targetState = phase::class,
-            transitionSpec = { (fadeIn(tween(260)) + scaleIn(initialScale = 0.97f)) togetherWith fadeOut(tween(160)) },
+            transitionSpec = { (fadeIn(tween(240)) + scaleIn(initialScale = 0.96f)) togetherWith fadeOut(tween(150)) },
             label = "phase",
         ) { _ ->
             when (val p = phase) {
                 FocusPhase.Loading -> Box(Modifier.fillMaxSize())
-                FocusPhase.Setup -> FocusSetup(vm, fur, gear, companion?.name ?: "Kumo", onBack)
-                is FocusPhase.Running -> FocusRunning(vm, p, fur, gear) { confirmLeave = true }
-                is FocusPhase.Done -> FocusCelebration(p, fur, gear, companion?.name ?: "Kumo", onDone = onBack, onPark = { go(Routes.COMPANION) })
+                FocusPhase.Setup -> FocusSetup(vm, onBack)
+                is FocusPhase.Running -> FocusRunning(vm, p) { confirmLeave = true }
+                is FocusPhase.Done -> FocusCelebration(p, onDone = onBack, onAgain = { vm.discard() })
             }
         }
     }
@@ -189,86 +186,92 @@ fun FocusScreen(initialCategory: String, taskId: Long?, initialMinutes: Int?, on
 }
 
 @Composable
-private fun FocusSetup(vm: FocusViewModel, fur: Fur, gear: Set<String>, name: String, onBack: () -> Unit) {
+private fun FocusSetup(vm: FocusViewModel, onBack: () -> Unit) {
     val task by vm.task.collectAsState()
     val category by vm.category.collectAsState()
     val minutes by vm.minutes.collectAsState()
-    val dark = LocalIsDark.current
+    val accent = LocalCategoryColors.current.of(category)
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = ScreenPadding)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.Rounded.Close, "Close") }
-            Text("Focus session", style = MaterialTheme.typography.titleLarge)
         }
-        Box(Modifier.fillMaxWidth().weight(1f).clip(MaterialTheme.shapes.extraLarge), contentAlignment = Alignment.BottomCenter) {
-            RidgeBackdrop(Modifier.fillMaxSize(), dark, 0f)
-            Kumo(Modifier.size(170.dp).padding(bottom = 8.dp), fur, gear, BearPose.IDLE)
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            CloudMark(Modifier.size(180.dp), progress = 1f, color = accent)
         }
-        Spacer(Modifier.height(16.dp))
-        Text(task?.title ?: "What are you working on?", style = MaterialTheme.typography.headlineSmall)
-        Text("$name walks with you while the timer runs.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(16.dp))
+        Text(task?.title ?: "Focus", style = MaterialTheme.typography.displaySmall)
+        Text(
+            "$minutes minutes of ${category.label.lowercase()}. Your phone stays awake while it runs.",
+            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(20.dp))
         ChipRow(Category.entries.filter { it.focusable }.map { it.label }, category.label, { l ->
             vm.category.value = Category.entries.first { it.label == l }
         })
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         ChipRow(listOf(15, 25, 45, 60, 90, 120).map { "$it min" }, "$minutes min", { vm.minutes.value = it.removeSuffix(" min").toInt() })
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = vm::start, shape = CircleShape,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(bottom = 12.dp),
         ) {
             Icon(Icons.Rounded.PlayArrow, null)
             Spacer(Modifier.width(8.dp))
-            Text("Start $minutes minutes", style = MaterialTheme.typography.titleMedium)
+            Text("Start focus", style = MaterialTheme.typography.titleMedium)
         }
-        Spacer(Modifier.height(12.dp))
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun FocusRunning(vm: FocusViewModel, p: FocusPhase.Running, fur: Fur, gear: Set<String>, onStop: () -> Unit) {
-    val minutes by vm.minutes.collectAsState()
+private fun FocusRunning(vm: FocusViewModel, p: FocusPhase.Running, onStop: () -> Unit) {
     val category by vm.category.collectAsState()
-    val dark = LocalIsDark.current
+    val task by vm.task.collectAsState()
     val reduce = LocalReduceMotion.current
-    val totalMs = minutes * 60_000L
+    val totalMs = p.state.plannedMs
     var elapsed by remember { mutableLongStateOf(vm.elapsedMs(p)) }
     LaunchedEffect(p) {
         while (true) {
             elapsed = vm.elapsedMs(p)
             if (elapsed >= totalMs) { vm.finish(completed = true); break }
-            delay(if (reduce) 1000 else 33)
+            delay(if (reduce) 1000 else 100)
         }
     }
+    val progress = (elapsed / totalMs.toFloat()).coerceIn(0f, 1f)
     val remaining = ((totalMs - elapsed).coerceAtLeast(0) / 1000).toInt()
-    val color = LocalCategoryColors.current.of(category)
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = ScreenPadding), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.height(24.dp))
-        Text(category.label, style = MaterialTheme.typography.labelLarge, color = color)
-        Box(Modifier.size(260.dp).padding(top = 12.dp), contentAlignment = Alignment.Center) {
-            ActivityRings(listOf(RingSpec(elapsed / totalMs.toFloat(), color, "Session")), Modifier.fillMaxSize(), stroke = 10.dp)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "%02d:%02d".format(remaining / 60, remaining % 60),
-                    style = MaterialTheme.typography.displayLarge,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                Text(if (p.paused) "Paused" else "of $minutes min", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    val accent = LocalCategoryColors.current.of(category)
+    val ringStroke = with(LocalDensity.current) { Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round) }
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = ScreenPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(40.dp))
+        Text(task?.title ?: category.label, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            CircularWavyProgressIndicator(
+                progress = { progress }, modifier = Modifier.size(300.dp),
+                color = accent, trackColor = accent.copy(alpha = 0.18f), stroke = ringStroke, trackStroke = ringStroke,
+                amplitude = { if (p.paused || reduce) 0f else 1f },
+            )
+            // The cloud grows from a round seed into the full cloud as the session completes.
+            CloudMark(Modifier.size(150.dp), progress = progress, color = accent.copy(alpha = if (p.paused) 0.5f else 1f))
         }
-        Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp).clip(MaterialTheme.shapes.extraLarge), contentAlignment = Alignment.BottomCenter) {
-            // The ridge scrolls with elapsed time, so the bear keeps walking while centred.
-            val scroll = if (reduce) 0f else elapsed / 30f
-            RidgeBackdrop(Modifier.fillMaxSize(), dark, scroll)
-            Kumo(Modifier.size(150.dp).padding(bottom = 6.dp), fur, gear, if (p.paused) BearPose.SLEEP else BearPose.WALK)
-        }
+        Text(
+            "%02d:%02d".format(remaining / 60, remaining % 60),
+            style = MaterialTheme.typography.displayLarge,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Text(
+            if (p.paused) "Paused" else "of ${p.state.plannedMinutes} min",
+            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(28.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 20.dp)) {
-            FilledTonalButton(onClick = vm::togglePause, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+            FilledTonalButton(onClick = vm::togglePause, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) {
                 Icon(if (p.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null)
                 Spacer(Modifier.width(6.dp))
                 Text(if (p.paused) "Resume" else "Pause")
             }
-            OutlinedButton(onClick = onStop, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+            OutlinedButton(onClick = onStop, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) {
                 Icon(Icons.Rounded.Stop, null)
                 Spacer(Modifier.width(6.dp))
                 Text("End")
@@ -278,80 +281,34 @@ private fun FocusRunning(vm: FocusViewModel, p: FocusPhase.Running, fur: Fur, ge
 }
 
 @Composable
-private fun FocusCelebration(d: FocusPhase.Done, fur: Fur, gear: Set<String>, name: String, onDone: () -> Unit, onPark: () -> Unit) {
+private fun FocusCelebration(d: FocusPhase.Done, onDone: () -> Unit, onAgain: () -> Unit) {
     val haptics = LocalHapticFeedback.current
     val reduce = LocalReduceMotion.current
-    val jump = remember { Animatable(0f) }
-    val squash = remember { Animatable(1f) }
-    var shownPoints by remember { mutableIntStateOf(0) }
-    val points by animateIntAsState(shownPoints, tween(if (reduce) 0 else 1100), label = "points")
+    val burst = remember { Animatable(if (reduce) 1f else 0f) }
+    val primary = MaterialTheme.colorScheme.primary
     LaunchedEffect(Unit) {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        shownPoints = d.outcome.points
-        if (!reduce && d.completed) {
-            repeat(2) {
-                squash.animateTo(0.86f, tween(90))
-                launch { squash.animateTo(1.06f, tween(140)) }
-                jump.animateTo(-46f, tween(260))
-                jump.animateTo(0f, tween(240))
-                squash.animateTo(0.9f, tween(70))
-                squash.animateTo(1f, tween(140))
-            }
-        }
+        if (!reduce && d.completed) burst.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 260f))
     }
     val actualMin = d.actualSec / 60
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = ScreenPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(32.dp))
-            Text(
-                if (d.completed) "Summit reached" else "Session saved",
-                style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center,
-            )
-            Text(
-                if (d.completed) "$name is proud of you." else "Every minute counts. $name kept your spot warm.",
-                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-            )
-            Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 16.dp).clip(MaterialTheme.shapes.extraLarge), contentAlignment = Alignment.BottomCenter) {
-                RidgeBackdrop(Modifier.fillMaxSize(), LocalIsDark.current, 0f)
-                Kumo(
-                    Modifier.size(200.dp).padding(bottom = 8.dp).graphicsLayer {
-                        translationY = jump.value * density
-                        scaleY = squash.value
-                        scaleX = 2f - squash.value
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
-                    },
-                    fur, gear, if (d.completed) BearPose.CHEER else BearPose.IDLE,
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Stat("$actualMin min", "focused")
-                Stat("${d.plannedMin} min", "planned")
-                Stat("+$points", "honey earned")
-            }
-            if (d.outcome.plantKind != null) {
-                Text(
-                    "A new ${d.outcome.plantKind} was planted in the park.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-            }
-            Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 20.dp)) {
-                OutlinedButton(onClick = onPark, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Visit the park") }
-                Button(onClick = onDone, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Done") }
-            }
+    Column(
+        Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = ScreenPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            if (d.completed) BurstMark(Modifier.size(280.dp), scale = burst.value, color = primary.copy(alpha = 0.22f))
+            CloudMark(Modifier.size(150.dp), progress = 1f, color = primary)
         }
-        if (d.completed) ConfettiBurst(Modifier.fillMaxSize(), d.outcome.sessionId)
-    }
-}
-
-@Composable
-private fun Stat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.headlineSmall)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(if (d.completed) "Session complete" else "Time saved", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (d.completed) "$actualMin minutes logged toward your day." else "$actualMin of ${d.plannedMin} minutes logged.",
+            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(32.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 20.dp)) {
+            OutlinedButton(onClick = onAgain, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) { Text("Start another") }
+            Button(onClick = onDone, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 64.dp)) { Text("Done") }
+        }
     }
 }

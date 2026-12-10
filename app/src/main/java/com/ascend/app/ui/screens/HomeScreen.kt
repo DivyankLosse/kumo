@@ -25,10 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.ascend.app.AscendApp
 import com.ascend.app.di.AppContainer
 import com.ascend.app.domain.*
-import com.ascend.app.ui.companion.BearCub
-import com.ascend.app.ui.companion.Kumo
-import com.ascend.app.ui.companion.BearPose
-import com.ascend.app.ui.companion.RidgeBackdrop
+import com.ascend.app.ui.brand.CloudMark
 import com.ascend.app.ui.components.*
 import com.ascend.app.ui.navigation.Routes
 import com.ascend.app.ui.navigation.Tab
@@ -65,9 +62,6 @@ class HomeViewModel(private val c: AppContainer) : BaseViewModel() {
     val checklistLogs = c.checklists.observeLogs(epoch).state(emptyList())
     val syllabus = c.academics.observeTopics().state(emptyList())
     val workoutsToday = c.fitness.observeSessions().map { l -> l.filter { it.date == epoch } }.state(emptyList())
-    val points = c.focus.observeBalance().state(0)
-    val companion = c.focus.observeCompanion().state(null)
-    val gear = c.focus.observeGear().map { l -> l.filter { it.equipped }.map { it.itemId }.toSet() }.state(emptySet())
     val glassMl = c.settings.settings.map { it.glassMl }.state(250)
 
     fun toggle(task: PlannedTaskEntity) = io { c.planner.toggle(task) }
@@ -91,9 +85,6 @@ fun HomeScreen(go: (String) -> Unit) {
     val logs by vm.checklistLogs.collectAsState()
     val syllabus by vm.syllabus.collectAsState()
     val workouts by vm.workoutsToday.collectAsState()
-    val points by vm.points.collectAsState()
-    val companion by vm.companion.collectAsState()
-    val gear by vm.gear.collectAsState()
     val glass by vm.glassMl.collectAsState()
 
     val cat = LocalCategoryColors.current
@@ -107,7 +98,6 @@ fun HomeScreen(go: (String) -> Unit) {
     val waterMl = water.sumOf { it.ml }
     val (daysLeft, inYear) = Dates.daysRemainingIn2027(today)
     val checkedIds = logs.map { it.itemId }.toSet()
-    val fur = companion?.fur?.let { runCatching { Fur.valueOf(it) }.getOrNull() } ?: Fur.HONEY
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -129,7 +119,7 @@ fun HomeScreen(go: (String) -> Unit) {
             )
         }
 
-        item { CompanionFocusCard(fur, gear, companion?.name ?: "Kumo", points, go) }
+        item { NextUpHero(tasks, nowMin, vm::toggle, go) }
 
         item {
             SectionTitle("Today")
@@ -266,65 +256,50 @@ private fun FocusInProgressChip(go: (String) -> Unit) {
     )
 }
 
-/** Mascot hero: Kumo idles on a dawn ridge; pick a length and start a focus session. */
+/**
+ * Home's focal point: the block happening now (or next), with one-tap Start focus and Done.
+ * Fixed blocks (college, commute) are shown but never offered for focus.
+ */
 @Composable
-private fun CompanionFocusCard(fur: Fur, gear: Set<String>, name: String, points: Int, go: (String) -> Unit) {
-    val dark = LocalIsDark.current
-    var minutes by remember { mutableIntStateOf(45) }
-    val sky = if (dark) Brush.verticalGradient(listOf(Color(0xFF1E2A4A), Color(0xFF3B4A78), Color(0xFF8A7FA8)))
-    else Brush.verticalGradient(listOf(Color(0xFFCFE0F3), Color(0xFFFFF2B2)))
-    Surface(shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.fillMaxWidth().padding(top = 20.dp)) {
-        Column(Modifier.background(sky)) {
-            Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 18.dp), verticalAlignment = Alignment.Top) {
+private fun NextUpHero(tasks: List<PlannedTaskEntity>, nowMin: Int, onToggle: (PlannedTaskEntity) -> Unit, go: (String) -> Unit) {
+    val next = tasks.firstOrNull { !it.completed && !it.skipped && it.endMin > nowMin }
+    val now = next != null && nowMin >= next.startMin
+    val cat = next?.let { Category.of(it.category) }
+    val accent = cat?.let { LocalCategoryColors.current.of(it) } ?: MaterialTheme.colorScheme.primary
+    Surface(
+        shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+    ) {
+        Column(Modifier.padding(22.dp)) {
+            FocusInProgressChip(go)
+            Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    Text("Focus with $name", style = MaterialTheme.typography.headlineSmall, color = if (dark) Palette.Cream else Palette.Ink)
                     Text(
-                        "Walk the ridge together. Finish to plant something in the park.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (dark) Color(0xFFD9DEF0) else Color(0xFF3A4157),
+                        when { next == null -> "Clear for today"; now -> "Now"; else -> "Next at ${ScheduleRules.format(next.startMin)}" },
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                    )
+                    Text(
+                        next?.title ?: "Nothing left on the plan",
+                        style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                    if (next != null) Text(
+                        "${ScheduleRules.format(next.startMin)} to ${ScheduleRules.format(next.endMin)}, ${cat!!.label}",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                     )
                 }
-                Surface(
-                    shape = CircleShape, color = Palette.Butter,
-                    onClick = { go(Routes.COMPANION) }, modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.AutoAwesome, null, tint = Palette.Ink, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("$points", style = MaterialTheme.typography.labelLarge, color = Palette.Ink)
-                    }
-                }
+                CloudMark(Modifier.size(64.dp), progress = if (next == null) 1f else 0.35f, color = accent)
             }
-            Box(Modifier.fillMaxWidth().height(150.dp)) {
-                RidgeBackdrop(Modifier.fillMaxSize(), dark, offset = 0f)
-                Kumo(
-                    Modifier.size(130.dp).align(Alignment.BottomCenter).padding(bottom = 6.dp),
-                    fur = fur, equipped = gear, pose = BearPose.IDLE,
-                    onClick = { go(Routes.COMPANION) }, onClickLabel = "Open companion",
-                )
-            }
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                Column(Modifier.padding(16.dp)) {
-                    FocusInProgressChip(go)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf(25, 45, 60, 90).forEach { m ->
-                            FilterChip(
-                                selected = m == minutes, onClick = { minutes = m },
-                                label = { Text("$m min", maxLines = 1) }, shape = CircleShape,
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Button(
-                        onClick = { go(Routes.focus(minutes = minutes)) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = CircleShape,
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Start $minutes-minute session", style = MaterialTheme.typography.titleMedium)
-                    }
-                }
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val focusable = cat?.focusable ?: true
+                if (focusable) Button(
+                    onClick = { go(if (next != null) Routes.focus(next.category, next.id, Metrics.duration(next)) else Routes.focus(minutes = 25)) },
+                    shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                ) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Start focus") }
+                if (next != null) FilledTonalButton(
+                    onClick = { onToggle(next) }, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                ) { Icon(Icons.Rounded.Check, null); Spacer(Modifier.width(6.dp)); Text("Mark done") }
             }
         }
     }

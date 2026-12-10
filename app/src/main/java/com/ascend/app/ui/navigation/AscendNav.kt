@@ -48,7 +48,6 @@ object Routes {
     const val FOCUS = "focus?category={category}&taskId={taskId}&minutes={minutes}"
     fun focus(category: String? = null, taskId: Long? = null, minutes: Int? = null) =
         "focus?category=${category ?: ""}&taskId=${taskId ?: -1}&minutes=${minutes ?: -1}"
-    const val COMPANION = "companion"
     const val WORKOUT = "workout/{id}"
     fun workout(id: Long) = "workout/$id"
     const val ACADEMICS = "academics"
@@ -171,7 +170,6 @@ private fun AscendNavHost(nav: NavHostController, modifier: Modifier) {
                 },
             )
         }
-        composable(Routes.COMPANION) { CompanionScreen(back) }
         composable(Routes.WORKOUT, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
             WorkoutScreen(e.arguments?.getLong("id") ?: 0L, back)
         }

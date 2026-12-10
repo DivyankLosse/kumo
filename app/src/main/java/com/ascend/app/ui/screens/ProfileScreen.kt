@@ -19,9 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.ascend.app.data.local.ProfileEntity
 import com.ascend.app.di.AppContainer
 import com.ascend.app.domain.*
-import com.ascend.app.ui.companion.BearCub
-import com.ascend.app.ui.companion.Kumo
-import com.ascend.app.ui.companion.BearPose
+import com.ascend.app.ui.brand.CloudMark
 import com.ascend.app.ui.components.*
 import com.ascend.app.ui.navigation.Routes
 import com.ascend.app.ui.navigation.appViewModel
@@ -31,8 +29,6 @@ import kotlinx.coroutines.flow.map
 class ProfileViewModel(private val c: AppContainer) : BaseViewModel() {
     init { io { c.awaitReady() } }
     val profile = c.profile.observe().state(null)
-    val companion = c.focus.observeCompanion().state(null)
-    val gear = c.focus.observeGear().map { l -> l.filter { it.equipped }.map { it.itemId }.toSet() }.state(emptySet())
     val weight = c.fitness.observeWeights().map { it.lastOrNull() }.state(null)
     fun save(p: ProfileEntity) = io { c.profile.upsert(p) }
 }
@@ -43,13 +39,10 @@ private data class Hub(val title: String, val sub: String, val icon: ImageVector
 fun ProfileScreen(go: (String) -> Unit) {
     val vm = appViewModel { ProfileViewModel(it) }
     val profile by vm.profile.collectAsState()
-    val companion by vm.companion.collectAsState()
-    val gear by vm.gear.collectAsState()
     val weight by vm.weight.collectAsState()
     val cat = LocalCategoryColors.current
     var editing by remember { mutableStateOf(false) }
     val p = profile ?: SeedData.profile
-    val fur = companion?.fur?.let { runCatching { Fur.valueOf(it) }.getOrNull() } ?: Fur.HONEY
 
     val hubs = listOf(
         Hub("Academics", "Subjects, exams, revision", Icons.Rounded.School, Routes.ACADEMICS, Category.ACADEMICS, 176.dp),
@@ -59,7 +52,6 @@ fun ProfileScreen(go: (String) -> Unit) {
         Hub("Posture", "Daily moves & journal", Icons.Rounded.AccessibilityNew, Routes.POSTURE, Category.POSTURE, 150.dp),
         Hub("Social confidence", "Weekly challenges", Icons.Rounded.Groups, Routes.SOCIAL, Category.SOCIAL, 132.dp),
         Hub("Analytics", "Trends across the year", Icons.Rounded.Insights, Routes.ANALYTICS, Category.CAREER, 150.dp),
-        Hub("Companion", "Kumo, shop & park", Icons.Rounded.Pets, Routes.COMPANION, Category.PERSONAL, 132.dp),
         Hub("AI Coach", "Optional, needs your proxy", Icons.AutoMirrored.Rounded.Chat, Routes.COACH, Category.COLLEGE, 132.dp),
         Hub("Settings", "Theme, reminders, backup", Icons.Rounded.Settings, Routes.SETTINGS, Category.COMMUTE, 132.dp),
     )
@@ -75,7 +67,7 @@ fun ProfileScreen(go: (String) -> Unit) {
             Column {
                 Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
                 Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Kumo(Modifier.size(88.dp), fur, gear, BearPose.IDLE)
+                    CloudMark(Modifier.size(72.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(p.name, style = MaterialTheme.typography.headlineLarge)

@@ -90,7 +90,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     }
                 }
                 LabeledSwitch("Haptic feedback", s.haptics, vm::haptics)
-                LabeledSwitch("Honey points & companion rewards", s.rewardsEnabled, vm::rewards)
             }
 
             item {

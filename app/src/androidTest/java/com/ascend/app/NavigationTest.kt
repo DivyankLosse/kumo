@@ -12,12 +12,6 @@ import org.junit.runner.RunWith
 /** Launches the real app and walks every tab and secondary module, failing on any crash. */
 @RunWith(AndroidJUnit4::class)
 class NavigationTest {
-    companion object {
-        init {
-            AscendApp.riveEnabled = false
-        }
-    }
-
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
 
@@ -41,7 +35,7 @@ class NavigationTest {
     @Test
     fun everySecondaryModuleOpensAndReturns() {
         rule.waitUntil(10_000) { rule.onAllNodesWithText("Profile").fetchSemanticsNodes().isNotEmpty() }
-        val modules = listOf("Academics", "Nutrition", "Communication", "Grooming", "Posture", "Social confidence", "Analytics", "Companion", "AI Coach", "Settings")
+        val modules = listOf("Academics", "Nutrition", "Communication", "Grooming", "Posture", "Social confidence", "Analytics", "AI Coach", "Settings")
         modules.forEach { name ->
             tab("Profile")
             rule.onNode(hasScrollAction()).performScrollToNode(hasText(name) and hasClickAction())
