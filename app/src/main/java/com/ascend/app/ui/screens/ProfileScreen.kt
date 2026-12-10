@@ -45,6 +45,7 @@ fun ProfileScreen(go: (String) -> Unit) {
     val p = profile ?: SeedData.profile
 
     val hubs = listOf(
+        Hub("Fitness", "Split, workouts, records, weight", Icons.Rounded.FitnessCenter, Routes.FITNESS, Category.FITNESS, 176.dp),
         Hub("Academics", "Subjects, exams, revision", Icons.Rounded.School, Routes.ACADEMICS, Category.ACADEMICS, 176.dp),
         Hub("Nutrition", "Meals, protein, water, sleep", Icons.Rounded.Restaurant, Routes.NUTRITION, Category.HEALTH, 132.dp),
         Hub("Communication", "Speaking, vocab, reading", Icons.Rounded.RecordVoiceOver, Routes.COMMUNICATION, Category.COMMUNICATION, 150.dp),

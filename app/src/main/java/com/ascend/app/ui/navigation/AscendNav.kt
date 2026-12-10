@@ -39,15 +39,17 @@ import com.ascend.app.ui.theme.LocalReduceMotion
 enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "Home", Icons.Rounded.Home),
     PLANNER("planner", "Planner", Icons.Rounded.CalendarMonth),
+    MONEY("money", "Money", Icons.Rounded.AccountBalanceWallet),
     CAREER("career", "Career", Icons.Rounded.Route),
-    FITNESS("fitness", "Fitness", Icons.Rounded.FitnessCenter),
-    PROFILE("profile", "Profile", Icons.Rounded.Person),
+    PROFILE("profile", "You", Icons.Rounded.Person),
 }
 
 object Routes {
     const val FOCUS = "focus?category={category}&taskId={taskId}&minutes={minutes}"
     fun focus(category: String? = null, taskId: Long? = null, minutes: Int? = null) =
         "focus?category=${category ?: ""}&taskId=${taskId ?: -1}&minutes=${minutes ?: -1}"
+    const val FITNESS = "fitness"
+    const val MONEY_REVIEW = "money/review"
     const val WORKOUT = "workout/{id}"
     fun workout(id: Long) = "workout/$id"
     const val ACADEMICS = "academics"
@@ -148,7 +150,9 @@ private fun AscendNavHost(nav: NavHostController, modifier: Modifier) {
         composable(Tab.HOME.route) { HomeScreen(go) }
         composable(Tab.PLANNER.route) { PlannerScreen(go) }
         composable(Tab.CAREER.route) { CareerScreen(go) }
-        composable(Tab.FITNESS.route) { FitnessScreen(go) }
+        composable(Tab.MONEY.route) { MoneyScreen(go) }
+        composable(Routes.FITNESS) { FitnessScreen(go) }
+        composable(Routes.MONEY_REVIEW) { MoneyReviewScreen(back) }
         composable(Tab.PROFILE.route) { ProfileScreen(go) }
         composable(
             Routes.FOCUS,

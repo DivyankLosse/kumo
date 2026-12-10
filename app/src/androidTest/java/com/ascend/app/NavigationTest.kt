@@ -27,7 +27,7 @@ class NavigationTest {
         rule.waitUntil(10_000) { rule.onAllNodesWithText("Focus with", substring = true).fetchSemanticsNodes().isNotEmpty() }
         tab("Planner"); waitForText("Add block")
         tab("Career"); waitForText("Applied AI/ML Engineer by December 2027")
-        tab("Fitness"); waitForText("Training calendar")
+        tab("Money"); waitForText("Add expense")
         tab("Profile"); waitForText("Modules")
         tab("Home"); waitForText("Start 45-minute session")
     }
@@ -35,7 +35,7 @@ class NavigationTest {
     @Test
     fun everySecondaryModuleOpensAndReturns() {
         rule.waitUntil(10_000) { rule.onAllNodesWithText("Profile").fetchSemanticsNodes().isNotEmpty() }
-        val modules = listOf("Academics", "Nutrition", "Communication", "Grooming", "Posture", "Social confidence", "Analytics", "AI Coach", "Settings")
+        val modules = listOf("Fitness", "Academics", "Nutrition", "Communication", "Grooming", "Posture", "Social confidence", "Analytics", "AI Coach", "Settings")
         modules.forEach { name ->
             tab("Profile")
             rule.onNode(hasScrollAction()).performScrollToNode(hasText(name) and hasClickAction())

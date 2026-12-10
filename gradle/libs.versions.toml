@@ -19,6 +19,7 @@ androidxTest = "1.7.0"
 espresso = "3.7.0"
 
 [libraries]
+mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version = "16.0.1" }
 androidx-graphics-shapes = { module = "androidx.graphics:graphics-shapes", version = "1.1.0" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }

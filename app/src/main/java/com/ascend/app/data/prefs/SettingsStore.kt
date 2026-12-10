@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ascend.app.work.QuickActionLogic
@@ -25,6 +26,8 @@ data class Settings(
     val coachProxyUrl: String = "",
     val glassMl: Int = 250,
     val rewardsEnabled: Boolean = true,
+    val smsImport: Boolean = false,
+    val lastSmsScanMs: Long = 0,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -40,6 +43,8 @@ class SettingsStore(private val context: Context) {
         val coachUrl = stringPreferencesKey("coach_proxy_url")
         val glass = intPreferencesKey("glass_ml")
         val rewards = booleanPreferencesKey("rewards_enabled")
+        val smsImport = booleanPreferencesKey("sms_import")
+        val lastSmsScan = longPreferencesKey("last_sms_scan_ms")
     }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -53,6 +58,8 @@ class SettingsStore(private val context: Context) {
             coachProxyUrl = p[Keys.coachUrl] ?: "",
             glassMl = p[Keys.glass] ?: 250,
             rewardsEnabled = p[Keys.rewards] ?: true,
+            smsImport = p[Keys.smsImport] ?: false,
+            lastSmsScanMs = p[Keys.lastSmsScan] ?: 0L,
         )
     }
 
@@ -74,4 +81,6 @@ class SettingsStore(private val context: Context) {
     suspend fun setCoachUrl(url: String) = context.dataStore.edit { it[Keys.coachUrl] = url.trim() }
     suspend fun setGlassMl(ml: Int) = context.dataStore.edit { it[Keys.glass] = ml }
     suspend fun setRewardsEnabled(on: Boolean) = context.dataStore.edit { it[Keys.rewards] = on }
+    suspend fun setSmsImport(on: Boolean) = context.dataStore.edit { it[Keys.smsImport] = on }
+    suspend fun setLastSmsScan(ms: Long) = context.dataStore.edit { it[Keys.lastSmsScan] = ms }
 }

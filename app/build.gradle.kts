@@ -74,6 +74,7 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.androidx.graphics.shapes)
+    implementation(libs.mlkit.text.recognition)
     implementation(libs.compose.material3.window)
     implementation(libs.compose.icons.extended)
     implementation(libs.room.runtime)

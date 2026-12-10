@@ -190,7 +190,7 @@ fun HomeScreen(go: (String) -> Unit) {
                         gymTask == null -> "Rest day"
                         else -> "Planned"
                     }
-                    MetricTile(m, "Gym", status, SeedData.split[today.dayOfWeek.value] ?: "", cat.of(Category.FITNESS), null) { go(Tab.FITNESS.route) }
+                    MetricTile(m, "Gym", status, SeedData.split[today.dayOfWeek.value] ?: "", cat.of(Category.FITNESS), null) { go(Routes.FITNESS) }
                 },
                 { m -> MetricTile(m, "Academics", coveredPct?.let { "$it%" } ?: "None", if (coveredPct == null) "Add subjects" else "syllabus covered", cat.of(Category.ACADEMICS), coveredPct?.div(100f)) { go(Routes.ACADEMICS) } },
                 { m -> MetricTile(m, "Protein", totals.proteinG?.let { "${it.toInt()}g" } ?: "None", "${p.proteinMinG}–${p.proteinMaxG} g target", cat.of(Category.FITNESS), (totals.proteinG ?: 0.0).toFloat() / p.proteinMinG) { go(Routes.NUTRITION) } },

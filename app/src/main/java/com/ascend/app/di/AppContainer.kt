@@ -31,6 +31,7 @@ class AppContainer(private val context: Context, val db: AscendDatabase = Ascend
     val seeder = Seeder(db)
     val backup = BackupManager(db, context.contentResolver)
     val coach = CoachClient()
+    val smsImporter = com.ascend.app.data.sms.SmsImporter(context, money, settings)
 
     private val readyLock = Mutex()
     @Volatile private var seeded = false
