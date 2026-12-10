@@ -55,10 +55,16 @@ data class BackupBundle(
     val outfits: List<OutfitEntity> = emptyList(),
     val discomfortLogs: List<DiscomfortLogEntity> = emptyList(),
     val socialChallenges: List<SocialChallengeEntity> = emptyList(),
+    val moneyCategories: List<MoneyCategoryEntity> = emptyList(),
+    val moneyTransactions: List<MoneyTransactionEntity> = emptyList(),
+    val recurringItems: List<RecurringItemEntity> = emptyList(),
+    val savingsGoals: List<SavingsGoalEntity> = emptyList(),
+    val people: List<PersonEntity> = emptyList(),
+    val splitEntries: List<SplitEntryEntity> = emptyList(),
 )
 
 /** Child tables first so FK-ordered deletes succeed; restore inserts in reverse. */
-val TABLES_CHILD_FIRST = listOf("social_challenges", "discomfort_logs", "outfits", "products", "haircuts", "checklist_logs", "checklist_items", "presentations", "vocabulary", "speaking_logs", "practice_tests", "exams", "assignments", "syllabus_topics", "subjects", "sleep_logs", "water_entries", "food_entries", "photos", "measurements", "body_weights", "set_entries", "workout_sessions", "routine_exercises", "routines", "exercises", "notes", "deliverables", "resource_links", "projects", "coding_logs", "roadmap_topics", "roadmap_phases", "park_plants", "companion", "owned_gear", "points_ledger", "focus_sessions", "materialized_days", "planned_tasks", "task_templates", "profile")
+val TABLES_CHILD_FIRST = listOf("split_entries", "people", "savings_goals", "recurring_items", "money_transactions", "money_categories", "social_challenges", "discomfort_logs", "outfits", "products", "haircuts", "checklist_logs", "checklist_items", "presentations", "vocabulary", "speaking_logs", "practice_tests", "exams", "assignments", "syllabus_topics", "subjects", "sleep_logs", "water_entries", "food_entries", "photos", "measurements", "body_weights", "set_entries", "workout_sessions", "routine_exercises", "routines", "exercises", "notes", "deliverables", "resource_links", "projects", "coding_logs", "roadmap_topics", "roadmap_phases", "park_plants", "companion", "owned_gear", "points_ledger", "focus_sessions", "materialized_days", "planned_tasks", "task_templates", "profile")
 
 suspend fun BackupDao.snapshot(schemaVersion: Int, now: Long) = BackupBundle(
     schemaVersion = schemaVersion, exportedAt = now,
@@ -104,6 +110,12 @@ suspend fun BackupDao.snapshot(schemaVersion: Int, now: Long) = BackupBundle(
     outfits = allOutfits(),
     discomfortLogs = allDiscomfortLogs(),
     socialChallenges = allSocialChallenges(),
+    moneyCategories = allMoneyCategories(),
+    moneyTransactions = allMoneyTransactions(),
+    recurringItems = allRecurringItems(),
+    savingsGoals = allSavingsGoals(),
+    people = allPeople(),
+    splitEntries = allSplitEntries(),
 )
 
 suspend fun BackupDao.restore(bundle: BackupBundle) {
@@ -149,4 +161,10 @@ suspend fun BackupDao.restore(bundle: BackupBundle) {
     insertOutfits(bundle.outfits)
     insertDiscomfortLogs(bundle.discomfortLogs)
     insertSocialChallenges(bundle.socialChallenges)
+    insertMoneyCategories(bundle.moneyCategories)
+    insertRecurringItems(bundle.recurringItems)
+    insertMoneyTransactions(bundle.moneyTransactions)
+    insertSavingsGoals(bundle.savingsGoals)
+    insertPeople(bundle.people)
+    insertSplitEntries(bundle.splitEntries)
 }

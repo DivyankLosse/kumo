@@ -1,6 +1,8 @@
 package com.ascend.app.domain
 
 import com.ascend.app.data.local.ChecklistItemEntity
+import com.ascend.app.data.local.MoneyCategoryEntity
+import com.ascend.app.data.local.MoneyType
 import com.ascend.app.data.local.ProfileEntity
 import com.ascend.app.data.local.RoadmapPhaseEntity
 import com.ascend.app.data.local.RoadmapTopicEntity
@@ -10,6 +12,19 @@ import com.ascend.app.domain.Category.*
 private fun t(h: Int, m: Int) = h * 60 + m
 
 object SeedData {
+
+    private val expenseCategories = listOf(
+        "Food" to "food", "Transport" to "transport", "Rent" to "rent", "Bills" to "bills", "Groceries" to "groceries",
+        "Shopping" to "shopping", "Health" to "health", "Education" to "education", "Entertainment" to "entertainment",
+        "Subscriptions" to "subscriptions", "Other" to "other",
+    )
+    private val incomeCategories = listOf(
+        "Salary" to "salary", "Stipend" to "stipend", "Allowance" to "allowance", "Other income" to "other_income",
+    )
+
+    fun moneyCategories(): List<MoneyCategoryEntity> =
+        (expenseCategories.map { it to MoneyType.EXPENSE } + incomeCategories.map { it to MoneyType.INCOME })
+            .mapIndexed { i, (pair, kind) -> MoneyCategoryEntity(name = pair.first, iconKey = pair.second, kind = kind, order = i) }
 
     val profile = ProfileEntity(
         name = "Ascender",

@@ -46,6 +46,45 @@ class MigrationTest {
         }
     }
 
+    private fun insertTask(db: androidx.sqlite.db.SupportSQLiteDatabase, id: Int, title: String, withPriority: Boolean) {
+        val priorityCol = if (withPriority) ", priority" else ""
+        val priorityVal = if (withPriority) ", 0" else ""
+        db.execSQL("INSERT INTO planned_tasks (id, date, title, category, startMin, endMin, templateId, completed, completedAt, actualMinutes, reminder, notes, rescheduledFromDate, skipped$priorityCol) VALUES ($id, 100, '$title', 'CAREER', 915, 1035, NULL, 0, NULL, NULL, 0, '', NULL, 0$priorityVal)")
+    }
+
+    @Test
+    fun migrate2To3KeepsRowsRewritesEmDashAndCreatesMoneyTables() {
+        helper.createDatabase(dbName, 2).apply {
+            insertTask(this, 1, "Study — DSA", withPriority = true)
+            insertTask(this, 2, "Plain title", withPriority = true)
+            execSQL("INSERT INTO task_templates (dayOfWeek, title, category, startMin, endMin, reminder, active) VALUES (1, 'Gym — push', 'HEALTH', 540, 600, 0, 1)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 3, true, MIGRATION_2_3)
+        db.query("SELECT title FROM planned_tasks ORDER BY id").use { c ->
+            assertTrue(c.moveToNext()); assertEquals("Study: DSA", c.getString(0))
+            assertTrue(c.moveToNext()); assertEquals("Plain title", c.getString(0))
+        }
+        db.query("SELECT title FROM task_templates").use { c ->
+            assertTrue(c.moveToNext()); assertEquals("Gym: push", c.getString(0))
+        }
+        db.execSQL("INSERT INTO money_categories (name, iconKey, kind, monthlyLimitMinor, archived, `order`) VALUES ('Food', 'food', 'EXPENSE', NULL, 0, 0)")
+        db.query("SELECT COUNT(*) FROM money_categories").use { c -> assertTrue(c.moveToNext()); assertEquals(1, c.getInt(0)) }
+    }
+
+    @Test
+    fun migrate1To3ChainsBothMigrations() {
+        helper.createDatabase(dbName, 1).apply {
+            insertTask(this, 1, "Learn — ML", withPriority = false)
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 3, true, *Migrations.ALL)
+        db.query("SELECT title, priority FROM planned_tasks").use { c ->
+            assertTrue(c.moveToNext()); assertEquals("Learn: ML", c.getString(0)); assertEquals(1, c.getInt(1))
+        }
+        db.query("SELECT COUNT(*) FROM people").use { c -> assertTrue(c.moveToNext()); assertEquals(0, c.getInt(0)) }
+    }
+
     @Test
     fun migratedDatabaseOpensWithRoom() {
         helper.createDatabase(dbName, 1).close()

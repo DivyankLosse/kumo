@@ -27,6 +27,7 @@ class AppContainer(private val context: Context, val db: AscendDatabase = Ascend
     val communication = CommunicationRepository(db.communicationDao())
     val checklists = ChecklistRepository(db.checklistDao())
     val lifestyle = LifestyleRepository(db.lifestyleDao())
+    val money = MoneyRepository(db, db.moneyDao())
     val seeder = Seeder(db)
     val backup = BackupManager(db, context.contentResolver)
     val coach = CoachClient()

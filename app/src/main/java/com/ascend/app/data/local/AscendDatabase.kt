@@ -20,6 +20,8 @@ import androidx.room.RoomDatabase
         SpeakingLogEntity::class, VocabEntity::class, PresentationEntity::class, ChecklistItemEntity::class,
         ChecklistLogEntity::class, HaircutEntity::class, ProductEntity::class, OutfitEntity::class,
         DiscomfortLogEntity::class, SocialChallengeEntity::class,
+        MoneyCategoryEntity::class, MoneyTransactionEntity::class, RecurringItemEntity::class,
+        SavingsGoalEntity::class, PersonEntity::class, SplitEntryEntity::class,
     ],
 )
 abstract class AscendDatabase : RoomDatabase() {
@@ -34,10 +36,11 @@ abstract class AscendDatabase : RoomDatabase() {
     abstract fun communicationDao(): CommunicationDao
     abstract fun checklistDao(): ChecklistDao
     abstract fun lifestyleDao(): LifestyleDao
+    abstract fun moneyDao(): MoneyDao
     abstract fun backupDao(): BackupDao
 
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "ascend.db"
 
         fun build(context: Context): AscendDatabase =
