@@ -1,5 +1,7 @@
 package com.ascend.app.ui.screens
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.ascend.app.ui.components.pressScale
@@ -207,7 +209,8 @@ fun PlannerScreen(go: (String) -> Unit) {
                             Column(
                                 Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                                     .background(if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                                    .clickable { vm.select(d) }
+                                    .selectable(selected = sel, role = Role.Tab, onClick = { vm.select(d) })
+                                    .heightIn(min = 48.dp)
                                     .padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
