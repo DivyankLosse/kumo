@@ -1,5 +1,6 @@
 package com.ascend.app.ui.screens
 
+import com.ascend.app.ui.components.RollingText
 import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.rememberScrollState
@@ -339,18 +340,17 @@ private fun MoneyFocal(ins: MonthInsights?, month: YearMonth, today: LocalDate, 
     val i = ins ?: return
     val hasLimits = i.totalLimitMinor > 0
     val focal = if (hasLimits) i.leftMinor else i.totalSpentMinor
-    val shown by animateFloatAsState(focal.toFloat(), Motion.gentle(reduce), label = "focal")
     val isCurrent = YearMonth.from(today) == month
     Column(Modifier.padding(top = 12.dp)) {
-        Text(
+        RollingText(
             when {
-                !hasLimits -> "${Inr.format(shown.toLong())} spent"
-                focal >= 0 -> "${Inr.format(shown.toLong())} left"
-                else -> "${Inr.format(-shown.toLong())} over"
+                !hasLimits -> "${Inr.format(focal)} spent"
+                focal >= 0 -> "${Inr.format(focal)} left"
+                else -> "${Inr.format(-focal)} over"
             },
+            value = focal,
             style = MaterialTheme.typography.displayLarge,
             color = if (hasLimits && focal < 0) colors.moneyDown else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
         )
         Text(
             buildString {

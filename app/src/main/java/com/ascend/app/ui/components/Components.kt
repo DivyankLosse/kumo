@@ -118,7 +118,7 @@ fun CheckMark(checked: Boolean, tint: Color, onToggle: () -> Unit, label: String
     Box(
         Modifier.size(48.dp).clip(CircleShape)
             .clickable(role = Role.Checkbox) {
-                haptics.performHapticFeedback(if (checked) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress)
+                haptics.performHapticFeedback(if (checked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm)
                 onToggle()
             }
             .semantics {
