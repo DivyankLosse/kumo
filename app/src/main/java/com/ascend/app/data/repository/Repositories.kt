@@ -48,7 +48,7 @@ class MoneyRepository(private val db: AscendDatabase, private val dao: MoneyDao)
 
     suspend fun confirmPending(id: Long) = dao.confirm(id)
 
-    suspend fun ignorePending(id: Long) = dao.deletePending(id)
+    suspend fun ignorePending(id: Long) = dao.markIgnored(id)
 
     suspend fun addSplit(personId: Long, amountMinor: Long, note: String, date: Long, transactionId: Long? = null): Long =
         dao.upsertSplit(SplitEntryEntity(personId = personId, amountMinor = amountMinor, note = note, date = date, transactionId = transactionId))

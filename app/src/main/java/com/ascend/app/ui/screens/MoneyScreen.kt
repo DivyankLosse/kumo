@@ -120,7 +120,7 @@ class MoneyViewModel(private val c: AppContainer) : BaseViewModel() {
     fun saveGoal(g: SavingsGoalEntity) = io { c.money.upsertGoal(if (g.createdAt == 0L) g.copy(createdAt = System.currentTimeMillis()) else g) }
     fun deleteGoal(g: SavingsGoalEntity) = io { c.money.deleteGoal(g.id) }
     fun addSplit(personName: String, amountMinor: Long, theyOwe: Boolean, note: String) = io {
-        val existing = people.value.firstOrNull { it.name.equals(personName.trim(), ignoreCase = true) }
+        val existing = c.money.findPerson(personName.trim())
         val id = existing?.id ?: c.money.upsertPerson(PersonEntity(name = personName.trim()))
         c.money.addSplit(id, if (theyOwe) amountMinor else -amountMinor, note, Dates.todayEpoch())
     }
@@ -595,7 +595,7 @@ fun TransactionSheet(
                     if (minor == null || minor <= 0) { error = "Enter an amount"; return@Button }
                     onSave(initial.copy(
                         type = type, amountMinor = minor, categoryId = categoryId, date = date.toEpochDay(),
-                        merchant = merchant.trim().ifBlank { null }, note = "",
+                        merchant = merchant.trim().ifBlank { null },
                         status = MoneyStatus.CONFIRMED,
                     ))
                 },

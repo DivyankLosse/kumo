@@ -10,6 +10,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -27,9 +30,10 @@ fun RollingText(text: String, value: Long, style: TextStyle, color: Color, modif
     var previous by androidx.compose.runtime.remember { androidx.compose.runtime.mutableLongStateOf(value) }
     val up = value >= previous
     androidx.compose.runtime.SideEffect { previous = value }
-    Row(modifier) {
+    // One spoken value for TalkBack; digits keyed from the right so "₹999" -> "₹1,000" only rolls what changed.
+    Row(modifier.clearAndSetSemantics { contentDescription = text }) {
         text.forEachIndexed { i, ch ->
-            AnimatedContent(
+            key(text.length - i) { AnimatedContent(
                 targetState = ch,
                 transitionSpec = {
                     if (reduce) fadeIn(spring(stiffness = 10_000f)) togetherWith fadeOut(spring(stiffness = 10_000f))
@@ -39,8 +43,8 @@ fun RollingText(text: String, value: Long, style: TextStyle, color: Color, modif
                             (slideOutVertically(spring(dampingRatio = 1f, stiffness = 320f)) { h -> -dir * h } + fadeOut())
                     }
                 },
-                label = "digit$i",
-            ) { c -> Text(c.toString(), style = style, color = color, maxLines = 1) }
+                label = "digit",
+            ) { c -> Text(c.toString(), style = style, color = color, maxLines = 1) } }
         }
     }
 }

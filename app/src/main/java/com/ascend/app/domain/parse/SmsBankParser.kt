@@ -32,7 +32,7 @@ object SmsBankParser {
     )
 
     private val REJECT = Regex(
-        """\botp\b|one[- ]time password|verification code|\bwill be (?:debited|credited|deducted|charged)\b|""" +
+        """\breceived towards\b.*\bcard\b|\bon (?:every )?purchase of\b|\botp\b|one[- ]time password|verification code|\bwill be (?:debited|credited|deducted|charged)\b|""" +
             """\bto be (?:debited|deducted)\b|\bkyc\b|\bpre-?approved\b|\boffers?\b|\bapply (?:now|for|today)\b|""" +
             """\beligible\b|\bcongratulations\b|\bfailed\b|\bdeclined\b|\bunsuccessful\b|\brevers(?:ed|al)\b|""" +
             """\binsufficient\b|\bnot (?:processed|successful|completed)\b|\bcould not\b|""" +

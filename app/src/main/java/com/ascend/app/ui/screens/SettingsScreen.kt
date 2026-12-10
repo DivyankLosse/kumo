@@ -55,7 +55,7 @@ class SettingsViewModel(private val c: AppContainer, private val app: android.ap
     fun exportJson(uri: android.net.Uri) = run("Backup saved") { c.backup.exportJson(uri) }
     fun exportCsv(uri: android.net.Uri) = run("CSV export saved") { c.backup.exportCsvZip(uri) }
     fun restore(uri: android.net.Uri) = run("Restored") {
-        c.backup.importJson(uri).also { c.refreshWidget() }
+        c.backup.importJson(uri).also { c.seeder.seedIfNeeded(); c.refreshWidget() }
     }
 }
 

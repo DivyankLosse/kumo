@@ -1,5 +1,6 @@
 package com.ascend.app.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,7 +55,7 @@ fun ReceiptScanButton(modifier: Modifier = Modifier, onGuess: (ReceiptGuess) -> 
     var menu by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    var pendingUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     val handle: (Uri) -> Unit = { uri ->
         busy = true
         ReceiptOcr.recognize(context, uri) { guess ->
@@ -73,7 +74,7 @@ fun ReceiptScanButton(modifier: Modifier = Modifier, onGuess: (ReceiptGuess) -> 
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem({ Text("Take photo of receipt") }, {
                 menu = false
-                pendingUri = ReceiptOcr.newPhotoUri(context).also { camera.launch(it) }
+                pendingUri = ReceiptOcr.newPhotoUri(context).also { uri -> if (runCatching { camera.launch(uri) }.isFailure) failed = true }
             }, leadingIcon = { Icon(Icons.Rounded.PhotoCamera, null) })
             DropdownMenuItem({ Text("Choose from gallery") }, {
                 menu = false

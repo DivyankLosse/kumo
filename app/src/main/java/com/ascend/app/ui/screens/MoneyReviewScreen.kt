@@ -136,7 +136,7 @@ private fun ReviewItem(
     val income = t.type == MoneyType.INCOME
     val kindCats = cats.filter { it.kind == t.type && !it.archived }
     val suggested = t.categoryId ?: t.merchant?.let { CategoryGuesser.guess(it) }?.let { n -> kindCats.firstOrNull { it.name == n }?.id }
-    var chosen by remember(t.id) { mutableStateOf(suggested) }
+    var chosen by remember(t.id, t.categoryId) { mutableStateOf(suggested) }
     Column(modifier.fillMaxWidth().padding(vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {

@@ -253,6 +253,7 @@ class ParsersTest {
         "+30000 salary" to QuickAdd.Income(3_000_000, "salary"),
         "salary 30000 received" to QuickAdd.Income(3_000_000, "salary"),
         "got 500 from mom" to QuickAdd.Income(50_000, "mom"),
+        "got coffee 50" to QuickAdd.Expense(5_000, "coffee"),
         "stipend 8000 credited" to QuickAdd.Income(800_000, "stipend"),
         "250ml water" to QuickAdd.Water(250),
         "1.5L" to QuickAdd.Water(1_500),
@@ -410,5 +411,10 @@ class ParsersTest {
         val expense = QuickAddParser.parse("zomato 320") as QuickAdd.Expense
         assertNotNull(CategoryGuesser.guess(expense.note))
         assertEquals("Food", CategoryGuesser.guess(expense.note))
+    }
+
+    @Test fun cardPaymentAndPurchasePromosAreNotTransactions() {
+        assertNull(SmsBankParser.parse("HDFCBK", "Payment of Rs 5,000.00 received towards your Credit Card ending 1234. Thank you.", 0L))
+        assertNull(SmsBankParser.parse("AXISBK", "Earn 5X points on purchase of Rs 1000 or more with your Axis card this weekend.", 0L))
     }
 }

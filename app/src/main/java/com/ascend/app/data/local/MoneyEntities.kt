@@ -23,6 +23,8 @@ object MoneySource {
 object MoneyStatus {
     const val CONFIRMED = "CONFIRMED"
     const val PENDING = "PENDING"
+    /** Dismissed from review; kept so its dedupeKey stops the same SMS being queued again. */
+    const val IGNORED = "IGNORED"
 }
 
 @Serializable

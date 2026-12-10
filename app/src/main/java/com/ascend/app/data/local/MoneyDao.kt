@@ -32,6 +32,9 @@ interface MoneyDao {
     @Query("SELECT * FROM savings_goals ORDER BY createdAt, id")
     fun observeGoals(): Flow<List<SavingsGoalEntity>>
 
+    @Query("SELECT * FROM people WHERE name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun findPerson(name: String): PersonEntity?
+
     @Query("SELECT * FROM people ORDER BY name")
     fun observePeople(): Flow<List<PersonEntity>>
 
@@ -61,6 +64,7 @@ interface MoneyDao {
 
     @Query("DELETE FROM money_categories WHERE id = :id") suspend fun deleteCategory(id: Long)
     @Query("DELETE FROM money_transactions WHERE id = :id AND status = 'PENDING'") suspend fun deletePending(id: Long)
+    @Query("UPDATE money_transactions SET status = 'IGNORED' WHERE id = :id AND status = 'PENDING'") suspend fun markIgnored(id: Long)
     @Query("DELETE FROM money_transactions WHERE id = :id") suspend fun deleteTransaction(id: Long)
     @Query("DELETE FROM recurring_items WHERE id = :id") suspend fun deleteRecurring(id: Long)
     @Query("DELETE FROM savings_goals WHERE id = :id") suspend fun deleteGoal(id: Long)

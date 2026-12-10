@@ -30,7 +30,9 @@ class SmsImporter(private val context: Context, private val money: MoneyReposito
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
 
     /** Returns how many new transactions were queued for review, or null if import is off or not permitted. */
-    suspend fun scan(firstScanDays: Int = 45): Int? = withContext(Dispatchers.IO) {
+    suspend fun scan(firstScanDays: Int = 45): Int? = runCatching { scanInbox(firstScanDays) }.getOrNull()
+
+    private suspend fun scanInbox(firstScanDays: Int): Int? = withContext(Dispatchers.IO) {
         val s = settings.current()
         if (!s.smsImport || !hasPermission()) return@withContext null
         val now = System.currentTimeMillis()

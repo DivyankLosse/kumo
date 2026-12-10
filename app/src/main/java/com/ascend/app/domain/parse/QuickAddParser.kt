@@ -25,7 +25,7 @@ object QuickAddParser {
     private val BARE_FOCUS = Regex("""^(?:focus|pomodoro)\s+(\d+)$|^(\d+)\s+(?:focus|pomodoro)$""", OPTIONS)
     private val CURRENCY = Regex("""(?<![a-z])(?:rupees?|rs\.?|inr)(?![a-z])|₹|/-""", OPTIONS)
     private val NUMBER = Regex("""(?<![\w.])(\d+(?:,\d+)*(?:\.\d{1,2})?)(?!\w|\.\d)""")
-    private val INCOME_WORDS = Regex("""\b(?:salary|stipend|received|got|credited)\b""", OPTIONS)
+    private val INCOME_WORDS = Regex("""\b(?:salary|stipend|received|credited)\b|\bgot\b.*\bfrom\b""", OPTIONS)
     private val PLUS_SIGN = Regex("""(?:^|\s)\+""")
 
     private val WATER_FILLER = setOf("water", "drank", "drink", "had", "of", "a", "i")

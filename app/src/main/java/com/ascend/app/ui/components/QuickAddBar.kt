@@ -91,7 +91,13 @@ fun QuickAddBar(modifier: Modifier = Modifier, onMessage: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val focus = LocalFocusManager.current
     LaunchedEffect(Unit) { vm.messages.collect(onMessage) }
-    val send = { if (text.isNotBlank()) vm.submit(text) { ok -> if (ok) { text = ""; focus.clearFocus() } } }
+    val send = {
+        val sent = text
+        if (sent.isNotBlank()) {
+            text = "" // cleared before the write so a second Done/Send can't log it twice
+            vm.submit(sent) { ok -> if (ok) focus.clearFocus() else text = sent }
+        }
+    }
     OutlinedTextField(
         value = text, onValueChange = { text = it.take(80) },
         placeholder = { Text("chai 20, 250ml water, 45m gym") },
