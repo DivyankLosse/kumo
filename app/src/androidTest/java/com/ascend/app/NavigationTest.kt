@@ -28,16 +28,16 @@ class NavigationTest {
         tab("Planner"); waitForText("Add block")
         tab("Career"); waitForText("Applied AI/ML Engineer by December 2027")
         tab("Money"); waitForText("Add expense")
-        tab("Profile"); waitForText("Modules")
+        tab("You"); waitForText("Modules")
         tab("Home"); waitForText("Start 45-minute session")
     }
 
     @Test
     fun everySecondaryModuleOpensAndReturns() {
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("Profile").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("You").fetchSemanticsNodes().isNotEmpty() }
         val modules = listOf("Fitness", "Academics", "Nutrition", "Communication", "Grooming", "Posture", "Social confidence", "Analytics", "AI Coach", "Settings")
         modules.forEach { name ->
-            tab("Profile")
+            tab("You")
             rule.onNode(hasScrollAction()).performScrollToNode(hasText(name) and hasClickAction())
             rule.onNode(hasText(name) and hasClickAction()).performClick()
             rule.waitForIdle()

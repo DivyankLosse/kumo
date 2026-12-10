@@ -1,5 +1,15 @@
 package com.ascend.app.ui.screens
 
+import kotlinx.coroutines.launch
+
+import com.ascend.app.ui.components.QuickAddBar
+
+import com.ascend.app.data.local.MoneyType
+
+import com.ascend.app.domain.Inr
+
+import com.ascend.app.domain.BudgetInsights
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,6 +75,11 @@ class HomeViewModel(private val c: AppContainer) : BaseViewModel() {
     val workoutsToday = c.fitness.observeSessions().map { l -> l.filter { it.date == epoch } }.state(emptyList())
     val glassMl = c.settings.settings.map { it.glassMl }.state(250)
 
+    private val month = java.time.YearMonth.from(today)
+    val monthTx = c.money.observeConfirmedBetween(month.atDay(1).toEpochDay(), month.atEndOfMonth().toEpochDay()).state(emptyList())
+    val moneyCats = c.money.observeCategories().state(emptyList())
+    val pendingMoney = c.money.observePending().state(emptyList())
+
     fun toggle(task: PlannedTaskEntity) = io { c.planner.toggle(task) }
     fun addWater(ml: Int) = io { c.nutrition.insertWater(WaterEntryEntity(date = epoch, ml = ml, loggedAt = System.currentTimeMillis())) }
     fun toggleHabit(item: ChecklistItemEntity, checked: Boolean) = io {
@@ -90,6 +105,11 @@ fun HomeScreen(go: (String) -> Unit) {
 
     val cat = LocalCategoryColors.current
     val p = profile ?: SeedData.profile
+    val monthTx by vm.monthTx.collectAsState()
+    val moneyCats by vm.moneyCats.collectAsState()
+    val pendingMoney by vm.pendingMoney.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val today = Dates.today()
     val nowMin = Dates.nowMinutes()
     val completion = Metrics.completionPercent(tasks)
@@ -100,6 +120,7 @@ fun HomeScreen(go: (String) -> Unit) {
     val (daysLeft, inYear) = Dates.daysRemainingIn2027(today)
     val checkedIds = logs.map { it.itemId }.toSet()
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = 32.dp),
@@ -121,10 +142,21 @@ fun HomeScreen(go: (String) -> Unit) {
         }
 
         item { NextUpHero(tasks, nowMin, vm::toggle, go) }
+        item { QuickAddBar(Modifier.padding(top = 16.dp)) { msg -> scope.launch { snackbar.showSnackbar(msg) } } }
+        item {
+            val ins = remember(monthTx, moneyCats) {
+                val m = java.time.YearMonth.from(today)
+                BudgetInsights.month(monthTx, moneyCats, today.toEpochDay(), m.atDay(1).toEpochDay(), m.lengthOfMonth())
+            }
+            MoneyStrip(ins, pendingMoney.size) { go(Tab.MONEY.route) }
+        }
+        if (nowMin >= 18 * 60) item {
+            DaySummary(tasks, focus, workouts, water.sumOf { it.ml }, monthTx.filter { it.date == today.toEpochDay() && it.type == MoneyType.EXPENSE }.sumOf { it.amountMinor })
+        }
 
         item {
             SectionTitle("Today")
-            AscendCard {
+            Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
                         ActivityRings(
@@ -221,6 +253,8 @@ fun HomeScreen(go: (String) -> Unit) {
                 }
             }
         }
+    }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
 }
 
@@ -391,5 +425,56 @@ private fun WaterTile(modifier: Modifier, ml: Int, target: Int, glass: Int, onAd
         Text("of ${"%.1f".format(target / 1000.0)} L", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(10.dp))
         PillProgress(ml / target.toFloat(), c, height = 6.dp)
+    }
+}
+
+/** Month money at a glance; tapping opens the Money tab. Shows spend when no limits are set. */
+@Composable
+private fun MoneyStrip(ins: com.ascend.app.domain.MonthInsights, pending: Int, onOpen: () -> Unit) {
+    val colors = LocalCategoryColors.current
+    val hasLimits = ins.totalLimitMinor > 0
+    Surface(onClick = onOpen, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AccountBalanceWallet, null, tint = colors.moneyUp)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(
+                    when {
+                        hasLimits && ins.leftMinor >= 0 -> "${Inr.format(ins.leftMinor)} left this month"
+                        hasLimits -> "${Inr.format(-ins.leftMinor)} over budget"
+                        else -> "${Inr.format(ins.totalSpentMinor)} spent this month"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (hasLimits && ins.leftMinor < 0) colors.moneyDown else MaterialTheme.colorScheme.onSurface,
+                )
+                ins.pace.firstOrNull { it.overPace }?.let {
+                    Text("${it.name} is on pace to overshoot by ${Inr.format(it.projectedOvershootMinor)}", style = MaterialTheme.typography.bodySmall, color = colors.moneyDown)
+                } ?: Text(if (hasLimits) "of ${Inr.format(ins.totalLimitMinor)} budgeted" else "Set monthly limits in Money", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (pending > 0) Text("$pending to review", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+/** Evening recap built only from today's own records; nothing is estimated. */
+@Composable
+private fun DaySummary(
+    tasks: List<PlannedTaskEntity>, focus: List<FocusSessionEntity>, workouts: List<WorkoutSessionEntity>, waterMl: Int, spentMinor: Long,
+) {
+    val done = tasks.count { it.completed }
+    val counted = tasks.count { !it.skipped }
+    val focusMin = focus.sumOf { it.actualSeconds } / 60
+    val lines = buildList {
+        add("$done of $counted blocks done")
+        if (focusMin > 0) add("$focusMin min focused")
+        if (workouts.any { it.finishedAt != null }) add("Workout finished")
+        if (waterMl > 0) add("${"%.1f".format(waterMl / 1000.0)} L water")
+        add(if (spentMinor > 0) "${Inr.format(spentMinor)} spent" else "Nothing spent")
+    }
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+        Text("Your day", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(8.dp))
+        lines.forEach { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 2.dp)) }
+        val missed = tasks.count { !it.completed && !it.skipped && it.endMin <= Dates.nowMinutes() && Category.of(it.category).focusable }
+        if (missed > 0) Text("$missed focus blocks to recover in Planner", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 6.dp))
     }
 }

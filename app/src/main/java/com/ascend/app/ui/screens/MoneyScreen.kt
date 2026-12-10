@@ -191,6 +191,7 @@ fun MoneyScreen(go: (String) -> Unit) {
                 }
             }
             item { MoneyFocal(ins, month, today) }
+            item { QuickAddBar(Modifier.padding(top = 16.dp)) { msg -> vm.messages.tryEmit(msg) } }
             if (pending.isNotEmpty()) item {
                 Surface(
                     onClick = { go(Routes.MONEY_REVIEW) }, shape = RoundedCornerShape(20.dp),
