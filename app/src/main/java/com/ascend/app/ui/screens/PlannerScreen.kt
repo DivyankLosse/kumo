@@ -1,5 +1,19 @@
 package com.ascend.app.ui.screens
 
+import com.ascend.app.ui.theme.Motion
+
+import com.ascend.app.ui.theme.LocalReduceMotion
+
+import androidx.compose.ui.graphics.vector.ImageVector
+
+import androidx.compose.ui.graphics.PathEffect
+
+import androidx.compose.ui.geometry.Offset
+
+import androidx.compose.foundation.Canvas
+
+import androidx.compose.animation.core.animateFloatAsState
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -255,15 +269,30 @@ fun PlannerScreen(go: (String) -> Unit) {
                     }
                     if (tasks.isEmpty()) EmptyHint("No blocks yet. Add one with the button below.")
                 }
-                items(tasks, key = { it.id }) { t ->
-                    val missed = Recovery.isMissed(t, today.toEpochDay(), nowMin)
-                    TimelineRow(
-                        t, missed, isNow = t.date == today.toEpochDay() && nowMin in t.startMin until t.endMin,
-                        onToggle = { vm.toggle(t) }, onEdit = { editing = t },
-                        onFocus = { go(Routes.focus(t.category, t.id, Metrics.duration(t))) },
-                        onReschedule = { sheet = PlannerSheet.ForTask(t) }, onSkip = { vm.skip(t) }, onDelete = { vm.delete(t) },
-                        modifier = Modifier.animateItem(),
-                    )
+                val canAdd = selected >= today
+                val entries = timelineEntries(tasks)
+                items(entries, key = { it.key }) { e ->
+                    when (e) {
+                        is TimelineEntry.Block -> {
+                            val t = e.task
+                            val isNow = t.date == today.toEpochDay() && nowMin in t.startMin until t.endMin
+                            TimelineRow(
+                                t, missed = Recovery.isMissed(t, today.toEpochDay(), nowMin), isNow = isNow,
+                                progress = if (isNow) (nowMin - t.startMin) / Metrics.duration(t).toFloat() else if (t.completed) 1f else 0f,
+                                isFirst = e.isFirst, isLast = e.isLast,
+                                onToggle = { vm.toggle(t) }, onEdit = { editing = t },
+                                onFocus = { go(Routes.focus(t.category, t.id, Metrics.duration(t))) },
+                                onReschedule = { sheet = PlannerSheet.ForTask(t) }, onSkip = { vm.skip(t) }, onDelete = { vm.delete(t) },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                        is TimelineEntry.Gap -> GapRow(e.startMin, e.endMin, canAdd, Modifier.animateItem()) {
+                            editing = PlannedTaskEntity(
+                                date = selected.toEpochDay(), title = "", category = Category.CAREER.name,
+                                startMin = e.startMin, endMin = minOf(e.endMin, e.startMin + 60),
+                            )
+                        }
+                    }
                 }
                 item {
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -293,60 +322,132 @@ fun PlannerScreen(go: (String) -> Unit) {
     }
 }
 
+private sealed interface TimelineEntry {
+    val key: String
+    data class Block(val task: PlannedTaskEntity, val isFirst: Boolean, val isLast: Boolean) : TimelineEntry { override val key = "t${task.id}" }
+    data class Gap(val startMin: Int, val endMin: Int) : TimelineEntry { override val key = "g$startMin" }
+}
+
+/** Interleaves free gaps of 15+ minutes between blocks so they read as time you can use. */
+private fun timelineEntries(tasks: List<PlannedTaskEntity>): List<TimelineEntry> {
+    val out = mutableListOf<TimelineEntry>()
+    tasks.forEachIndexed { i, t ->
+        if (i > 0) {
+            val gapStart = tasks.subList(0, i).maxOf { it.endMin }
+            if (t.startMin - gapStart >= 15) out += TimelineEntry.Gap(gapStart, t.startMin)
+        }
+        out += TimelineEntry.Block(t, isFirst = i == 0, isLast = i == tasks.lastIndex)
+    }
+    return out
+}
+
+private fun categoryIcon(c: Category): ImageVector = when (c) {
+    Category.CAREER -> Icons.Rounded.Code
+    Category.ACADEMICS -> Icons.Rounded.School
+    Category.FITNESS -> Icons.Rounded.FitnessCenter
+    Category.HEALTH -> Icons.Rounded.Restaurant
+    Category.POSTURE -> Icons.Rounded.SelfImprovement
+    Category.GROOMING -> Icons.Rounded.Spa
+    Category.COMMUNICATION -> Icons.Rounded.RecordVoiceOver
+    Category.SOCIAL -> Icons.Rounded.Groups
+    Category.COLLEGE -> Icons.Rounded.AccountBalance
+    Category.COMMUTE -> Icons.Rounded.DirectionsBus
+    Category.PERSONAL -> Icons.Rounded.Favorite
+}
+
+private val RailWidth = 56.dp
+
 @Composable
 private fun TimelineRow(
-    t: PlannedTaskEntity, missed: Boolean, isNow: Boolean,
+    t: PlannedTaskEntity, missed: Boolean, isNow: Boolean, progress: Float, isFirst: Boolean, isLast: Boolean,
     onToggle: () -> Unit, onEdit: () -> Unit, onFocus: () -> Unit, onReschedule: () -> Unit, onSkip: () -> Unit, onDelete: () -> Unit,
     modifier: Modifier,
 ) {
     val cat = Category.of(t.category)
     val color = LocalCategoryColors.current.of(cat)
+    val rail = MaterialTheme.colorScheme.outlineVariant
+    val reduce = LocalReduceMotion.current
+    val fill by animateFloatAsState(progress.coerceIn(0f, 1f), Motion.gentle(reduce), label = "fill")
     var menu by remember { mutableStateOf(false) }
-    Row(modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Column(Modifier.width(56.dp).padding(top = 14.dp)) {
-            Text(ScheduleRules.format(t.startMin), style = MaterialTheme.typography.labelLarge, color = if (isNow) color else MaterialTheme.colorScheme.onSurface)
-            Text(ScheduleRules.format(t.endMin), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // Capsule height follows duration, so a 2 h block visibly outweighs a 15 min one.
+    val capsule = (Metrics.duration(t) * 0.9f).dp.coerceIn(56.dp, 200.dp)
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).clickable(onClickLabel = "Edit ${t.title}", onClick = onEdit)) {
+        Column(Modifier.width(48.dp).padding(top = 6.dp)) {
+            Text(ScheduleRules.format(t.startMin), style = MaterialTheme.typography.labelMedium, color = if (isNow) color else MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AscendCard(
-            Modifier.weight(1f).animateContentSize(),
-            onClick = onEdit,
-            color = if (isNow) color.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer,
-            contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CheckMark(t.completed, color, onToggle, t.title)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        t.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        textDecoration = if (t.skipped) TextDecoration.LineThrough else null,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(cat.label, style = MaterialTheme.typography.labelMedium, color = color)
-                        if (t.actualMinutes != null) Text("${t.actualMinutes}/${Metrics.duration(t)} min", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (t.reminder) Icon(Icons.Rounded.NotificationsActive, "Reminder on", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (t.rescheduledFromDate != null) Text("Moved", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (missed) Text("Missed", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-                Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More for ${t.title}") }
-                    DropdownMenu(menu, { menu = false }) {
-                        if (cat.focusable) DropdownMenuItem({ Text("Start focus") }, { menu = false; onFocus() }, leadingIcon = { Icon(Icons.Rounded.Timer, null) })
-                        if (!OverloadAnalyzer.isFixed(t)) {
-                            DropdownMenuItem({ Text("Reschedule…") }, { menu = false; onReschedule() }, leadingIcon = { Icon(Icons.Rounded.Update, null) })
-                        }
-                        DropdownMenuItem({ Text(if (t.skipped) "Unskip" else "Skip today") }, { menu = false; onSkip() }, leadingIcon = { Icon(Icons.Rounded.SkipNext, null) })
-                        DropdownMenuItem({ Text("Edit") }, { menu = false; onEdit() }, leadingIcon = { Icon(Icons.Rounded.Edit, null) })
-                        DropdownMenuItem({ Text("Delete") }, { menu = false; onDelete() }, leadingIcon = { Icon(Icons.Rounded.Delete, null) })
-                    }
-                }
+        Box(Modifier.width(RailWidth).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+            Canvas(Modifier.fillMaxSize()) {
+                val x = size.width / 2
+                val w = 2.dp.toPx()
+                if (!isFirst) drawLine(rail, Offset(x, 0f), Offset(x, 8.dp.toPx()), w)
+                if (!isLast) drawLine(rail, Offset(x, capsule.toPx()), Offset(x, size.height), w)
             }
+            Box(
+                Modifier.padding(top = 4.dp).width(44.dp).height(capsule).clip(CircleShape)
+                    .background(color.copy(alpha = if (t.completed) 1f else 0.22f)),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                if (!t.completed && fill > 0f) Box(Modifier.fillMaxWidth().fillMaxHeight(fill).background(color.copy(alpha = 0.55f)))
+                Icon(
+                    if (t.completed) Icons.Rounded.Check else categoryIcon(cat), null,
+                    tint = if (t.completed) MaterialTheme.colorScheme.surface else color,
+                    modifier = Modifier.padding(top = 12.dp).size(20.dp),
+                )
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 8.dp, top = 2.dp, bottom = 18.dp)) {
+            Text(
+                "${ScheduleRules.format(t.startMin)} to ${ScheduleRules.format(t.endMin)}" + if (isNow) ", now" else "",
+                style = MaterialTheme.typography.labelMedium, color = if (isNow) color else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                t.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                textDecoration = if (t.skipped || t.completed) TextDecoration.LineThrough else null,
+                color = if (t.completed || t.skipped) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+            )
+            val meta = listOfNotNull(
+                t.actualMinutes?.let { "$it of ${Metrics.duration(t)} min focused" },
+                if (t.rescheduledFromDate != null) "Moved" else null,
+                if (t.skipped) "Skipped" else null,
+            )
+            if (meta.isNotEmpty()) Text(meta.joinToString(", "), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (missed) {
-                TextButton(onClick = onReschedule, modifier = Modifier.padding(start = 48.dp).heightIn(min = 48.dp)) {
-                    Icon(Icons.Rounded.Update, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Reschedule")
+                FilledTonalButton(onClick = onReschedule, shape = CircleShape, modifier = Modifier.padding(top = 6.dp).heightIn(min = 40.dp)) {
+                    Icon(Icons.Rounded.Update, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Recover")
                 }
             }
         }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CheckMark(t.completed, color, onToggle, t.title)
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreHoriz, "More for ${t.title}", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                DropdownMenu(menu, { menu = false }) {
+                    if (cat.focusable) DropdownMenuItem({ Text("Start focus") }, { menu = false; onFocus() }, leadingIcon = { Icon(Icons.Rounded.Timer, null) })
+                    if (!OverloadAnalyzer.isFixed(t)) {
+                        DropdownMenuItem({ Text("Recover or move") }, { menu = false; onReschedule() }, leadingIcon = { Icon(Icons.Rounded.Update, null) })
+                    }
+                    DropdownMenuItem({ Text(if (t.skipped) "Unskip" else "Skip today") }, { menu = false; onSkip() }, leadingIcon = { Icon(Icons.Rounded.SkipNext, null) })
+                    DropdownMenuItem({ Text("Edit") }, { menu = false; onEdit() }, leadingIcon = { Icon(Icons.Rounded.Edit, null) })
+                    DropdownMenuItem({ Text("Delete") }, { menu = false; onDelete() }, leadingIcon = { Icon(Icons.Rounded.Delete, null) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GapRow(startMin: Int, endMin: Int, canAdd: Boolean, modifier: Modifier, onAdd: () -> Unit) {
+    val rail = MaterialTheme.colorScheme.outlineVariant
+    val minutes = endMin - startMin
+    val label = if (minutes >= 60) "${minutes / 60} h ${if (minutes % 60 > 0) "${minutes % 60} min " else ""}free" else "$minutes min free"
+    Row(modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.width(48.dp))
+        Canvas(Modifier.width(RailWidth).height(52.dp)) {
+            val x = size.width / 2
+            drawLine(rail, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 8f)))
+        }
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp).weight(1f))
+        if (canAdd) TextButton(onClick = onAdd, modifier = Modifier.heightIn(min = 48.dp)) { Text("Add block") }
     }
 }
 
