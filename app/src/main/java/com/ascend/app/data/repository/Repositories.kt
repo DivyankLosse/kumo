@@ -10,6 +10,7 @@ import com.ascend.app.domain.RecoveryOption
 import com.ascend.app.domain.RecoveryProposal
 import com.ascend.app.domain.SleepWindow
 import com.ascend.app.domain.TaskChange
+import com.ascend.app.domain.RecurringRules
 import com.ascend.app.domain.Rewards
 import com.ascend.app.domain.ScheduleRules
 import com.ascend.app.domain.SeedData
@@ -19,6 +20,39 @@ import kotlin.random.Random
 /** Thin repositories: CRUD comes from the DAO by delegation, domain rules live here. */
 
 class ProfileRepository(private val dao: ProfileDao) : ProfileDao by dao
+
+class MoneyRepository(private val db: AscendDatabase, private val dao: MoneyDao) : MoneyDao by dao {
+    /** Posts one PENDING transaction per due recurring item for [today]'s month; safe to call repeatedly. */
+    suspend fun postDueRecurring(today: LocalDate, now: Long = System.currentTimeMillis()): Int = db.withTransaction {
+        val month = RecurringRules.monthKey(today)
+        val due = dao.activeRecurring().filter { RecurringRules.isDue(it.active, it.dayOfMonth, it.lastPostedMonth, today) }
+        due.forEach { item ->
+            dao.insertTransactionIgnoringDuplicate(
+                MoneyTransactionEntity(
+                    date = today.withDayOfMonth(item.dayOfMonth).toEpochDay(),
+                    amountMinor = item.amountMinor,
+                    type = item.type,
+                    categoryId = item.categoryId,
+                    note = item.name,
+                    source = MoneySource.RECURRING,
+                    status = MoneyStatus.PENDING,
+                    dedupeKey = "recurring:${item.id}:$month",
+                    recurringId = item.id,
+                    createdAt = now,
+                ),
+            )
+            dao.markRecurringPosted(item.id, month)
+        }
+        due.size
+    }
+
+    suspend fun confirmPending(id: Long) = dao.confirm(id)
+
+    suspend fun ignorePending(id: Long) = dao.deletePending(id)
+
+    suspend fun addSplit(personId: Long, amountMinor: Long, note: String, date: Long, transactionId: Long? = null): Long =
+        dao.upsertSplit(SplitEntryEntity(personId = personId, amountMinor = amountMinor, note = note, date = date, transactionId = transactionId))
+}
 
 sealed interface TaskResult {
     data class Ok(val id: Long) : TaskResult
@@ -229,6 +263,8 @@ class Seeder(private val db: AscendDatabase) {
             }
             fitness.upsertWeight(BodyWeightEntity(Dates.todayEpoch(), SeedData.profile.startWeightKg))
         }
+        val money = db.moneyDao()
+        if (money.categoryCount() == 0) money.upsertCategories(SeedData.moneyCategories())
         if (db.checklistDao().itemCount() == 0) db.checklistDao().insertItems(SeedData.checklists())
         val focus = db.focusDao()
         if (focus.balance() == 0 && db.backupDao().allOwnedGear().isEmpty()) {

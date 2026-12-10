@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.room.withTransaction
 import com.ascend.app.data.local.AscendDatabase
+import com.ascend.app.domain.Inr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -77,6 +78,14 @@ class BackupManager(private val db: AscendDatabase, private val resolver: Conten
             put("coding_problems", listOf("date", "platform", "solved", "difficulty"),
                 b.codingLogs.map { listOf(it.date.day(), it.platform, it.solved, it.difficulty) })
             put("speaking", listOf("date", "kind", "prompt", "seconds"), b.speakingLogs.map { listOf(it.date.day(), it.kind, it.prompt, it.seconds) })
+            val categoryNames = b.moneyCategories.associate { it.id to it.name }
+            put("money_transactions", listOf("date", "type", "amount_inr", "category", "merchant", "note", "source", "status"),
+                b.moneyTransactions.map { listOf(it.date.day(), it.type, Inr.plain(it.amountMinor), categoryNames[it.categoryId], it.merchant, it.note, it.source, it.status) })
+            put("money_budgets", listOf("category", "kind", "monthly_limit_inr", "archived"),
+                b.moneyCategories.map { listOf(it.name, it.kind, it.monthlyLimitMinor?.let(Inr::plain), it.archived) })
+            val personNames = b.people.associate { it.id to it.name }
+            put("money_splits", listOf("date", "person", "amount_inr", "note", "settled"),
+                b.splitEntries.map { listOf(it.date.day(), personNames[it.personId], Inr.plain(it.amountMinor), it.note, it.settled) })
             put("discomfort", listOf("date", "area", "level", "note"), b.discomfortLogs.map { listOf(it.date.day(), it.area, it.level, it.note) })
         }
     }

@@ -92,4 +92,16 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDiscomfortLogs(rows: List<DiscomfortLogEntity>)
     @Query("SELECT * FROM social_challenges") suspend fun allSocialChallenges(): List<SocialChallengeEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSocialChallenges(rows: List<SocialChallengeEntity>)
+    @Query("SELECT * FROM money_categories") suspend fun allMoneyCategories(): List<MoneyCategoryEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertMoneyCategories(rows: List<MoneyCategoryEntity>)
+    @Query("SELECT * FROM money_transactions") suspend fun allMoneyTransactions(): List<MoneyTransactionEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertMoneyTransactions(rows: List<MoneyTransactionEntity>)
+    @Query("SELECT * FROM recurring_items") suspend fun allRecurringItems(): List<RecurringItemEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertRecurringItems(rows: List<RecurringItemEntity>)
+    @Query("SELECT * FROM savings_goals") suspend fun allSavingsGoals(): List<SavingsGoalEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSavingsGoals(rows: List<SavingsGoalEntity>)
+    @Query("SELECT * FROM people") suspend fun allPeople(): List<PersonEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertPeople(rows: List<PersonEntity>)
+    @Query("SELECT * FROM split_entries") suspend fun allSplitEntries(): List<SplitEntryEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSplitEntries(rows: List<SplitEntryEntity>)
 }
