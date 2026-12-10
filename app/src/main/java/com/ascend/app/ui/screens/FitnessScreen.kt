@@ -89,14 +89,14 @@ fun FitnessScreen(go: (String) -> Unit) {
         item {
             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
             Text("Fitness", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 16.dp))
-            Text("5-day split · evening gym", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("5-day split, evening gym", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             AscendCard(color = fit.copy(alpha = 0.14f)) {
-                Text("Today · ${SeedData.split[dow]}", style = MaterialTheme.typography.headlineSmall)
+                Text("Today, ${SeedData.split[dow]}", style = MaterialTheme.typography.headlineSmall)
                 val items = routineItems.filter { it.routineId == todayRoutine?.id }
                 if (todayRoutine == null) Text("Rest day. A walk and some mobility keep you fresh.", style = MaterialTheme.typography.bodyMedium)
                 items.forEach { ri ->
-                    Text("${exName[ri.exerciseId]} · ${ri.targetSets} × ${ri.targetReps}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    Text("${exName[ri.exerciseId]}, ${ri.targetSets} × ${ri.targetReps}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 }
                 Spacer(Modifier.height(14.dp))
                 Button(
@@ -123,9 +123,9 @@ fun FitnessScreen(go: (String) -> Unit) {
             SectionTitle("Body weight", action = "Log", onAction = { dialog = FitDialog.Weight })
             AscendCard {
                 Row {
-                    StatBlock(latest?.let { "${it.kg.fmt()} kg" } ?: "—", "latest", Modifier.weight(1f), fit)
-                    StatBlock(latest?.let { (if (it.kg >= p.startWeightKg) "+" else "") + (it.kg - p.startWeightKg).fmt() + " kg" } ?: "—", "since ${p.startWeightKg.fmt()} kg start", Modifier.weight(1f))
-                    StatBlock(latest?.let { Metrics.bmi(it.kg, p.heightCm).fmt() } ?: "—", "BMI", Modifier.weight(0.7f))
+                    StatBlock(latest?.let { "${it.kg.fmt()} kg" } ?: "None", "latest", Modifier.weight(1f), fit)
+                    StatBlock(latest?.let { (if (it.kg >= p.startWeightKg) "+" else "") + (it.kg - p.startWeightKg).fmt() + " kg" } ?: "None", "since ${p.startWeightKg.fmt()} kg start", Modifier.weight(1f))
+                    StatBlock(latest?.let { Metrics.bmi(it.kg, p.heightCm).fmt() } ?: "None", "BMI", Modifier.weight(0.7f))
                 }
                 Spacer(Modifier.height(12.dp))
                 LineChart(weights.takeLast(30).map { it.kg.toFloat() }, fit, contentDescription = "Body weight trend over ${weights.takeLast(30).size} entries")
@@ -140,7 +140,7 @@ fun FitnessScreen(go: (String) -> Unit) {
             val trend = Metrics.overloadTrend(exSets)
             ListItem(
                 headlineContent = { Text(exName[exId] ?: "Exercise") },
-                supportingContent = { Text("Heaviest ${rec.heaviestKg.fmt()} kg · est. 1RM ${rec.bestE1rm.fmt()} kg") },
+                supportingContent = { Text("Heaviest ${rec.heaviestKg.fmt()} kg, est. 1RM ${rec.bestE1rm.fmt()} kg") },
                 trailingContent = {
                     val (icon, label) = when (trend) {
                         Trend.UP -> Icons.AutoMirrored.Rounded.TrendingUp to "Progressing"
@@ -160,7 +160,7 @@ fun FitnessScreen(go: (String) -> Unit) {
             AscendCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), onClick = { start(r) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(r.name + (r.dayOfWeek?.let { " · " + java.time.DayOfWeek.of(it).name.take(3).lowercase().replaceFirstChar { c -> c.uppercase() } } ?: ""), style = MaterialTheme.typography.titleMedium)
+                        Text(r.name + (r.dayOfWeek?.let { ", " + java.time.DayOfWeek.of(it).name.take(3).lowercase().replaceFirstChar { c -> c.uppercase() } } ?: ""), style = MaterialTheme.typography.titleMedium)
                         Text(items.joinToString { exName[it.exerciseId] ?: "" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                     }
                     if (r.custom) IconButton(onClick = { vm.deleteRoutine(r) }) { Icon(Icons.Rounded.Delete, "Delete routine ${r.name}") }
@@ -176,7 +176,7 @@ fun FitnessScreen(go: (String) -> Unit) {
             exercises.groupBy { it.muscleGroup }.forEach { (group, list) ->
                 item(key = "g$group") { Text(group, style = MaterialTheme.typography.titleSmall, color = fit, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)) }
                 items(list, key = { "e${it.id}" }) { e ->
-                    Text("${e.name} · ${e.equipment}" + if (e.custom) " · custom" else "", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
+                    Text("${e.name}, ${e.equipment}" + if (e.custom) ", custom" else "", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
                 }
             }
             item { TextButton(onClick = { dialog = FitDialog.Exercise }, modifier = Modifier.heightIn(min = 48.dp)) { Icon(Icons.Rounded.Add, null); Text("Add custom exercise") } }
@@ -205,7 +205,7 @@ fun FitnessScreen(go: (String) -> Unit) {
             val ss = sets.filter { it.sessionId == s.id }
             ListItem(
                 headlineContent = { Text(s.title) },
-                supportingContent = { Text("${Dates.of(s.date).format(Dates.dayFmt)} · ${ss.size} sets · ${ss.sumOf { it.weightKg * it.reps }.toInt()} kg volume" + if (s.finishedAt == null) " · open" else "") },
+                supportingContent = { Text("${Dates.of(s.date).format(Dates.dayFmt)}, ${ss.size} sets, ${ss.sumOf { it.weightKg * it.reps }.toInt()} kg volume" + if (s.finishedAt == null) ", open" else "") },
                 modifier = Modifier.clickable { go(Routes.workout(s.id)) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
             )

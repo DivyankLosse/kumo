@@ -1,5 +1,6 @@
 package com.ascend.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -191,13 +192,13 @@ fun HomeScreen(go: (String) -> Unit) {
                     }
                     MetricTile(m, "Gym", status, SeedData.split[today.dayOfWeek.value] ?: "", cat.of(Category.FITNESS), null) { go(Tab.FITNESS.route) }
                 },
-                { m -> MetricTile(m, "Academics", coveredPct?.let { "$it%" } ?: "—", if (coveredPct == null) "Add subjects" else "syllabus covered", cat.of(Category.ACADEMICS), coveredPct?.div(100f)) { go(Routes.ACADEMICS) } },
-                { m -> MetricTile(m, "Protein", totals.proteinG?.let { "${it.toInt()}g" } ?: "—", "${p.proteinMinG}–${p.proteinMaxG} g target", cat.of(Category.FITNESS), (totals.proteinG ?: 0.0).toFloat() / p.proteinMinG) { go(Routes.NUTRITION) } },
+                { m -> MetricTile(m, "Academics", coveredPct?.let { "$it%" } ?: "None", if (coveredPct == null) "Add subjects" else "syllabus covered", cat.of(Category.ACADEMICS), coveredPct?.div(100f)) { go(Routes.ACADEMICS) } },
+                { m -> MetricTile(m, "Protein", totals.proteinG?.let { "${it.toInt()}g" } ?: "None", "${p.proteinMinG}–${p.proteinMaxG} g target", cat.of(Category.FITNESS), (totals.proteinG ?: 0.0).toFloat() / p.proteinMinG) { go(Routes.NUTRITION) } },
                 { m -> WaterTile(m, waterMl, p.waterTargetMl, glass) { vm.addWater(glass) } },
                 { m ->
                     val s = sleep
                     MetricTile(
-                        m, "Sleep", s?.let { "${Metrics.sleepHours(it.bedMin, it.wakeMin).fmt()}h" } ?: "—",
+                        m, "Sleep", s?.let { "${Metrics.sleepHours(it.bedMin, it.wakeMin).fmt()}h" } ?: "None",
                         s?.let { if (Metrics.sleepOnTarget(it.bedMin, it.wakeMin)) "On target 22:30–06:30" else "Off target" } ?: "Log last night",
                         cat.of(Category.HEALTH), null,
                     ) { go(Routes.NUTRITION) }
@@ -267,7 +268,7 @@ private fun NextUpHero(tasks: List<PlannedTaskEntity>, nowMin: Int, onToggle: (P
     val cat = next?.let { Category.of(it.category) }
     val accent = cat?.let { LocalCategoryColors.current.of(it) } ?: MaterialTheme.colorScheme.primary
     Surface(
-        shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.primaryContainer,
+        shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
     ) {
         Column(Modifier.padding(22.dp)) {
@@ -276,19 +277,19 @@ private fun NextUpHero(tasks: List<PlannedTaskEntity>, nowMin: Int, onToggle: (P
                 Column(Modifier.weight(1f)) {
                     Text(
                         when { next == null -> "Clear for today"; now -> "Now"; else -> "Next at ${ScheduleRules.format(next.startMin)}" },
-                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
                     )
                     Text(
                         next?.title ?: "Nothing left on the plan",
-                        style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onPrimary,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                     if (next != null) Text(
                         "${ScheduleRules.format(next.startMin)} to ${ScheduleRules.format(next.endMin)}, ${cat!!.label}",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
                     )
                 }
-                CloudMark(Modifier.size(64.dp), progress = if (next == null) 1f else 0.35f, color = accent)
+                CloudMark(Modifier.size(64.dp), progress = if (next == null) 1f else 0.35f, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
             }
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -296,9 +297,12 @@ private fun NextUpHero(tasks: List<PlannedTaskEntity>, nowMin: Int, onToggle: (P
                 if (focusable) Button(
                     onClick = { go(if (next != null) Routes.focus(next.category, next.id, Metrics.duration(next)) else Routes.focus(minutes = 25)) },
                     shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.onPrimary, contentColor = MaterialTheme.colorScheme.primary),
                 ) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(6.dp)); Text("Start focus") }
-                if (next != null) FilledTonalButton(
+                if (next != null) OutlinedButton(
                     onClick = { onToggle(next) }, shape = CircleShape, modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.onPrimary),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary),
                 ) { Icon(Icons.Rounded.Check, null); Spacer(Modifier.width(6.dp)); Text("Mark done") }
             }
         }
@@ -314,7 +318,7 @@ private fun TopTaskRow(t: PlannedTaskEntity, onToggle: (PlannedTaskEntity) -> Un
             Column(Modifier.weight(1f).padding(start = 4.dp)) {
                 Text(t.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    "${ScheduleRules.format(t.startMin)}–${ScheduleRules.format(t.endMin)} · ${Category.of(t.category).label}",
+                    "${ScheduleRules.format(t.startMin)}–${ScheduleRules.format(t.endMin)}, ${Category.of(t.category).label}",
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

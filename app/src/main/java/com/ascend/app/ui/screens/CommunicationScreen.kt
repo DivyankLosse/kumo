@@ -164,8 +164,8 @@ fun CommunicationScreen(onBack: () -> Unit) {
         if (recent.isEmpty()) item { EmptyHint("Your sessions and voice notes appear here.") }
         items(recent, key = { "l${it.id}" }) { l ->
             ListItem(
-                headlineContent = { Text("${l.kind} · ${l.seconds / 60}:${"%02d".format(l.seconds % 60)}") },
-                supportingContent = { Text("${Dates.of(l.date).format(Dates.dayFmt)} · ${l.prompt}", maxLines = 2) },
+                headlineContent = { Text("${l.kind}, ${l.seconds / 60}:${"%02d".format(l.seconds % 60)}") },
+                supportingContent = { Text("${Dates.of(l.date).format(Dates.dayFmt)}, ${l.prompt}", maxLines = 2) },
                 leadingContent = {
                     if (l.recordingFile != null) IconButton(onClick = {
                         player?.release()
@@ -181,7 +181,7 @@ fun CommunicationScreen(onBack: () -> Unit) {
         item { SectionTitle("Vocabulary", action = "Add", onAction = { editingVocab = VocabEntity(word = "", meaning = "", addedAt = 0) }) }
         if (vocab.isEmpty()) item { EmptyHint("Collect words you want to use more.") }
         items(vocab, key = { "v${it.id}" }) { v ->
-            ChecklistRow(v.word, listOf(v.meaning, v.example).filter { it.isNotBlank() }.joinToString(" — "), v.mastered, color, { vm.saveVocab(v.copy(mastered = !v.mastered)) }) {
+            ChecklistRow(v.word, listOf(v.meaning, v.example).filter { it.isNotBlank() }.joinToString(": "), v.mastered, color, { vm.saveVocab(v.copy(mastered = !v.mastered)) }) {
                 IconButton(onClick = { editingVocab = v }) { Icon(Icons.Rounded.Edit, "Edit ${v.word}") }
             }
         }
@@ -189,7 +189,7 @@ fun CommunicationScreen(onBack: () -> Unit) {
         item { SectionTitle("Presentations", action = "Add", onAction = { dialog = "presentation" }) }
         if (presentations.isEmpty()) item { EmptyHint("Plan talks, demos and seminars.") }
         items(presentations, key = { "p${it.id}" }) { p ->
-            ChecklistRow(p.title, "${Dates.of(p.date).format(Dates.dayFmt)}" + if (p.notes.isNotBlank()) " · ${p.notes}" else "", p.delivered, color, { vm.savePresentation(p.copy(delivered = !p.delivered)) }) {
+            ChecklistRow(p.title, "${Dates.of(p.date).format(Dates.dayFmt)}" + if (p.notes.isNotBlank()) ", ${p.notes}" else "", p.delivered, color, { vm.savePresentation(p.copy(delivered = !p.delivered)) }) {
                 IconButton(onClick = { vm.deletePresentation(p) }) { Icon(Icons.Rounded.Close, "Delete ${p.title}") }
             }
         }

@@ -154,7 +154,7 @@ fun SettingsScreen(onBack: () -> Unit) {
 
             item {
                 SectionTitle("About")
-                Text("Kumo · v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+                Text("Kumo, v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
                 Text("Build the person you want to become.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

@@ -42,7 +42,7 @@ object SeedData {
 
     private fun weekday(dow: Int): List<Block> {
         val gym = if (dow == 4) Block(t(17, 30), t(18, 30), "Active recovery & mobility", FITNESS, true)
-        else Block(t(17, 30), t(18, 30), "Gym — ${split.getValue(dow)}", FITNESS, true)
+        else Block(t(17, 30), t(18, 30), "Gym: ${split.getValue(dow)}", FITNESS, true)
         return listOf(
             Block(t(6, 30), t(6, 40), "Wake up & hydrate", HEALTH),
             Block(t(6, 40), t(7, 0), "Posture & mobility", POSTURE, true),
@@ -71,7 +71,7 @@ object SeedData {
         Block(t(11, 30), t(12, 30), "Communication practice", COMMUNICATION),
         Block(t(12, 30), t(13, 30), "Lunch & rest", HEALTH),
         Block(t(14, 0), t(16, 0), "Career projects", CAREER),
-        Block(t(17, 30), t(18, 30), "Gym — Lower + Arms", FITNESS, true),
+        Block(t(17, 30), t(18, 30), "Gym: Lower + Arms", FITNESS, true),
         Block(t(18, 30), t(19, 15), "Recovery & dinner", HEALTH),
         Block(t(19, 30), t(21, 30), "Social time", SOCIAL),
         Block(t(22, 15), t(22, 30), "Night routine", GROOMING, true),

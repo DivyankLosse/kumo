@@ -213,7 +213,7 @@ fun PlannerScreen(go: (String) -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(d.format(Dates.dayFmt), style = MaterialTheme.typography.titleMedium)
-                                Text("${dayTasks.size} blocks · ${career.fmt()} h career · ${SeedData.split[d.dayOfWeek.value]}",
+                                Text("${dayTasks.size} blocks, ${career.fmt()} h career, ${SeedData.split[d.dayOfWeek.value]}",
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text("${Metrics.completionPercent(dayTasks)}%", style = MaterialTheme.typography.titleLarge)
@@ -231,7 +231,7 @@ fun PlannerScreen(go: (String) -> Unit) {
                 item {
                     val career = Metrics.plannedCareerMinutes(tasks) / 60.0
                     Text(
-                        "${selected.format(Dates.longFmt)} · ${career.fmt()} h career planned",
+                        "${selected.format(Dates.longFmt)}, ${career.fmt()} h career planned",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                     )
@@ -479,7 +479,7 @@ private fun RecoverySheet(
                         }
                         ListItem(
                             headlineContent = { Text(label) },
-                            supportingContent = { Text(if (option == RecoveryOption.DROP) hint else "$hint · $preview") },
+                            supportingContent = { Text(if (option == RecoveryOption.DROP) hint else "$hint, $preview") },
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                             modifier = Modifier.heightIn(min = 56.dp).clip(MaterialTheme.shapes.medium)
                                 .clickable(enabled = proposal != null) { proposal?.let { onApply(listOf(it.change), "$label: ${task.title}") } },

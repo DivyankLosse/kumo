@@ -160,7 +160,7 @@ class FocusRepository(
                 completed = completed, pointsEarned = points,
             ),
         )
-        if (points > 0) dao.insertLedger(PointsLedgerEntity(delta = points, reason = "Focus · $category", at = now))
+        if (points > 0) dao.insertLedger(PointsLedgerEntity(delta = points, reason = "Focus, $category", at = now))
         if (taskId != null && actualSeconds >= 60) planner.recordActual(taskId, actualSeconds / 60)
         val plant = if (completed) Rewards.plantKinds[random.nextInt(Rewards.plantKinds.size)] else null
         if (plant != null) {
@@ -173,7 +173,7 @@ class FocusRepository(
     suspend fun buy(itemId: String, now: Long = System.currentTimeMillis()): Boolean = db.withTransaction {
         val item = Rewards.item(itemId) ?: return@withTransaction false
         if (dao.balance() < item.cost) return@withTransaction false
-        if (item.cost > 0) dao.insertLedger(PointsLedgerEntity(delta = -item.cost, reason = "Shop · ${item.name}", at = now))
+        if (item.cost > 0) dao.insertLedger(PointsLedgerEntity(delta = -item.cost, reason = "Shop, ${item.name}", at = now))
         dao.upsertGear(OwnedGearEntity(itemId, equipped = false, acquiredAt = now))
         true
     }

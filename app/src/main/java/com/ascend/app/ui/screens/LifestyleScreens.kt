@@ -81,7 +81,7 @@ fun GroomingScreen(onBack: () -> Unit) {
         listOf("Morning" to (SeedData.GROOMING_AM to am), "Night" to (SeedData.GROOMING_PM to pm)).forEach { (label, pair) ->
             val (key, items) = pair
             item(key = key) {
-                SectionTitle("$label routine · ${items.count { it.id in checked }}/${items.size}", action = "Add", onAction = { dialog = key })
+                SectionTitle("$label routine, ${items.count { it.id in checked }}/${items.size}", action = "Add", onAction = { dialog = key })
                 AscendCard(contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
                     items.forEach { i ->
                         ChecklistRow(i.title, null, i.id in checked, color, { vm.toggle(i, i.id in checked) }) {
@@ -104,7 +104,7 @@ fun GroomingScreen(onBack: () -> Unit) {
             Text("Last cut $days days ago", style = MaterialTheme.typography.titleMedium, color = color)
         }
         items(haircuts.take(6), key = { "h${it.id}" }) { h ->
-            ListItem({ Text(h.style) }, supportingContent = { Text(Dates.of(h.date).format(Dates.dayFmt) + if (h.notes.isNotBlank()) " · ${h.notes}" else "") },
+            ListItem({ Text(h.style) }, supportingContent = { Text(Dates.of(h.date).format(Dates.dayFmt) + if (h.notes.isNotBlank()) ", ${h.notes}" else "") },
                 trailingContent = { IconButton(onClick = { vm.deleteHaircut(h) }) { Icon(Icons.Rounded.Close, "Delete haircut") } },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background))
         }
@@ -119,7 +119,7 @@ fun GroomingScreen(onBack: () -> Unit) {
         item { SectionTitle("Products", action = "Add", onAction = { dialog = "product" }) }
         if (products.isEmpty()) item { EmptyHint("Keep track of what you use and when you opened it.") }
         items(products, key = { "p${it.id}" }) { p ->
-            ListItem({ Text(p.name) }, supportingContent = { Text(p.category + (p.openedDate?.let { " · opened ${Dates.of(it).format(Dates.shortFmt)}" } ?: "")) },
+            ListItem({ Text(p.name) }, supportingContent = { Text(p.category + (p.openedDate?.let { ", opened ${Dates.of(it).format(Dates.shortFmt)}" } ?: "")) },
                 trailingContent = { IconButton(onClick = { vm.deleteProduct(p) }) { Icon(Icons.Rounded.Close, "Delete product") } },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background))
         }
@@ -160,7 +160,7 @@ fun PostureScreen(onBack: () -> Unit) {
     DetailScreen("Posture", onBack) {
         item {
             DisclaimerCard("General wellness guidance, not medical advice. Stop any movement that causes pain, and see a qualified professional for persistent or worsening discomfort.")
-            SectionTitle("Daily routine · ${items.count { it.id in checked }}/${items.size}")
+            SectionTitle("Daily routine, ${items.count { it.id in checked }}/${items.size}")
         }
         items(items, key = { it.id }) { i ->
             val move = SeedData.postureMoves.firstOrNull { it.title == i.title }
@@ -188,7 +188,7 @@ fun PostureScreen(onBack: () -> Unit) {
         item { SectionTitle("Discomfort journal", action = "Log", onAction = { logPain = true }) }
         if (discomfort.isEmpty()) item { EmptyHint("Note where it feels tight and how much (0–10).") }
         items(discomfort.take(20), key = { "d${it.id}" }) { d ->
-            ListItem({ Text("${d.area} · ${d.level}/10") }, supportingContent = { Text(Dates.of(d.date).format(Dates.dayFmt) + if (d.note.isNotBlank()) " · ${d.note}" else "") },
+            ListItem({ Text("${d.area}, ${d.level}/10") }, supportingContent = { Text(Dates.of(d.date).format(Dates.dayFmt) + if (d.note.isNotBlank()) ", ${d.note}" else "") },
                 trailingContent = { IconButton(onClick = { vm.deleteDiscomfort(d) }) { Icon(Icons.Rounded.Close, "Delete entry") } },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background))
         }
@@ -214,7 +214,7 @@ fun SocialScreen(onBack: () -> Unit) {
     DetailScreen("Social confidence", onBack) {
         item {
             Text("Three small, real-world reps each week. Reflection turns them into confidence.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            SectionTitle("This week · ${thisWeek.count { it.done }}/${thisWeek.size}")
+            SectionTitle("This week, ${thisWeek.count { it.done }}/${thisWeek.size}")
             if (thisWeek.isEmpty()) {
                 Button(onClick = vm::generateWeek, shape = CircleShape, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Icon(Icons.Rounded.Casino, null); Spacer(Modifier.width(8.dp)); Text("Generate this week's challenges")
@@ -235,7 +235,7 @@ fun SocialScreen(onBack: () -> Unit) {
             item { SectionTitle("History") }
             items(past.take(30), key = { "p${it.id}" }) { s ->
                 ListItem({ Text(s.challenge) },
-                    supportingContent = { Text("Week of ${Dates.of(s.weekStart).format(Dates.shortFmt)}" + (if (s.done) " · done" else " · not done") + if (s.reflection.isNotBlank()) " · ${s.reflection}" else "") },
+                    supportingContent = { Text("Week of ${Dates.of(s.weekStart).format(Dates.shortFmt)}" + (if (s.done) ", done" else ", not done") + if (s.reflection.isNotBlank()) ", ${s.reflection}" else "") },
                     leadingContent = { Icon(if (s.done) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, tint = color) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background))
             }

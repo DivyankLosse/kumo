@@ -64,7 +64,7 @@ class SeedDataTest {
     @Test fun weekdayMatchesSpec() {
         val mon = templates.filter { it.dayOfWeek == 1 }.associateBy { it.title }
         assertEquals(480 to 840, mon.getValue("College").let { it.startMin to it.endMin })
-        assertEquals(1050 to 1110, mon.getValue("Gym — Push").let { it.startMin to it.endMin })
+        assertEquals(1050 to 1110, mon.getValue("Gym: Push").let { it.startMin to it.endMin })
         assertEquals(915 to 1035, mon.getValue("Career learning").let { it.startMin to it.endMin })
         assertEquals(1200 to 1320, mon.getValue("Career project development").let { it.startMin to it.endMin })
         assertEquals(1335 to 1350, mon.getValue("Night routine").let { it.startMin to it.endMin })

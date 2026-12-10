@@ -78,8 +78,8 @@ fun AcademicsScreen(onBack: () -> Unit, go: (String) -> Unit) {
             val avg = tests.takeIf { it.isNotEmpty() }?.let { t -> (t.sumOf { it.score / it.maxScore } / t.size * 100).toInt() }
             AscendCard {
                 Row {
-                    StatBlock(covered?.let { "$it%" } ?: "—", "syllabus covered", Modifier.weight(1f), color)
-                    StatBlock(avg?.let { "$it%" } ?: "—", "practice avg", Modifier.weight(1f))
+                    StatBlock(covered?.let { "$it%" } ?: "None", "syllabus covered", Modifier.weight(1f), color)
+                    StatBlock(avg?.let { "$it%" } ?: "None", "practice avg", Modifier.weight(1f))
                     StatBlock("${(studyMin / 60.0).fmt()} h", "studied this week", Modifier.weight(1f))
                 }
                 Button(onClick = { go(Routes.focus(Category.ACADEMICS.name, minutes = 45)) }, shape = CircleShape, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 48.dp)) {
@@ -94,7 +94,7 @@ fun AcademicsScreen(onBack: () -> Unit, go: (String) -> Unit) {
             items(upcomingExams, key = { "x${it.id}" }) { e ->
                 val days = ChronoUnit.DAYS.between(today, Dates.of(e.date))
                 ListItem(
-                    headlineContent = { Text("${e.title} · ${name[e.subjectId] ?: ""}") },
+                    headlineContent = { Text("${e.title}, ${name[e.subjectId] ?: ""}") },
                     supportingContent = { Text(Dates.of(e.date).format(Dates.dayFmt)) },
                     leadingContent = { Text(if (days == 0L) "Today" else "${days}d", style = MaterialTheme.typography.titleLarge, color = color) },
                     trailingContent = { IconButton(onClick = { vm.deleteExam(e) }) { Icon(Icons.Rounded.Close, "Remove exam") } },
@@ -108,7 +108,7 @@ fun AcademicsScreen(onBack: () -> Unit, go: (String) -> Unit) {
         if (pending.isEmpty()) item { EmptyHint("No pending assignments.") }
         items(pending, key = { "a${it.id}" }) { a ->
             val overdue = a.dueDate < today.toEpochDay()
-            ChecklistRow(a.title, "${name[a.subjectId] ?: ""} · due ${Dates.of(a.dueDate).format(Dates.dayFmt)}" + if (overdue) " · overdue" else "", false, color, { vm.saveAssignment(a.copy(done = true)) }) {
+            ChecklistRow(a.title, "${name[a.subjectId] ?: ""}, due ${Dates.of(a.dueDate).format(Dates.dayFmt)}" + if (overdue) ", overdue" else "", false, color, { vm.saveAssignment(a.copy(done = true)) }) {
                 IconButton(onClick = { vm.deleteAssignment(a) }) { Icon(Icons.Rounded.Close, "Delete assignment") }
             }
         }
@@ -123,7 +123,7 @@ fun AcademicsScreen(onBack: () -> Unit, go: (String) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(s.name, style = MaterialTheme.typography.titleMedium)
-                        Text("${st.count { it.covered }}/${st.size} topics" + if (s.code.isNotBlank()) " · ${s.code}" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${st.count { it.covered }}/${st.size} topics" + if (s.code.isNotBlank()) ", ${s.code}" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) "Collapse" else "Expand")
                 }

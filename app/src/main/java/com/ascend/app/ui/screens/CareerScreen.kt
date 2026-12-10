@@ -135,7 +135,7 @@ fun CareerScreen(go: (String) -> Unit) {
                 }
             }
             phases.firstOrNull { it.id == phase }?.let { p ->
-                Text(p.title + " · " + p.months, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp))
+                Text(p.title + ", " + p.months, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp))
                 Text(p.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -179,7 +179,7 @@ fun CareerScreen(go: (String) -> Unit) {
                 Row {
                     StatBlock("$total", "solved in total", Modifier.weight(1f), career)
                     StatBlock("$week", "this week", Modifier.weight(1f))
-                    StatBlock(coding.groupBy { it.difficulty }.maxByOrNull { e -> e.value.sumOf { it.solved } }?.key ?: "—", "most practised", Modifier.weight(1f))
+                    StatBlock(coding.groupBy { it.difficulty }.maxByOrNull { e -> e.value.sumOf { it.solved } }?.key ?: "None", "most practised", Modifier.weight(1f))
                 }
             }
         }

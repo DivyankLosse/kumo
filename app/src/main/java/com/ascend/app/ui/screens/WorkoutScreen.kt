@@ -83,7 +83,7 @@ fun WorkoutScreen(id: Long, onBack: () -> Unit) {
         DetailScreen(s.title, onBack) {
             item {
                 Text(
-                    if (s.finishedAt != null) "Finished · ${sets.size} sets · ${sets.sumOf { it.reps * it.weightKg }.toInt()} kg volume"
+                    if (s.finishedAt != null) "Finished, ${sets.size} sets, ${sets.sumOf { it.reps * it.weightKg }.toInt()} kg volume"
                     else "${sets.size} sets logged", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -183,7 +183,7 @@ private fun ExerciseLogger(
             listOfNotNull(
                 target?.let { "Target ${it.targetSets} × ${it.targetReps}" },
                 lastSession?.let { ls -> "Last time: " + ls.joinToString { "${it.reps}×${it.weightKg.fmt()}" } },
-            ).joinToString(" · ").ifBlank { ex.muscleGroup },
+            ).joinToString(", ").ifBlank { ex.muscleGroup },
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         mine.forEach { st ->

@@ -76,7 +76,7 @@ fun NutritionScreen(onBack: () -> Unit) {
             AscendCard {
                 Text("Protein", style = MaterialTheme.typography.labelLarge, color = fitness)
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(totals.proteinG?.let { "${it.fmt()} g" } ?: "—", style = MaterialTheme.typography.displaySmall)
+                    Text(totals.proteinG?.let { "${it.fmt()} g" } ?: "None", style = MaterialTheme.typography.displaySmall)
                     Spacer(Modifier.width(8.dp))
                     Text("target ${p.proteinMinG}–${p.proteinMaxG} g", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
                 }
@@ -92,9 +92,9 @@ fun NutritionScreen(onBack: () -> Unit) {
                 PillProgress(((totals.proteinG ?: 0.0) / p.proteinMaxG).toFloat(), fitness)
                 Spacer(Modifier.height(16.dp))
                 Row {
-                    StatBlock(totals.calories?.toString() ?: "—", "kcal", Modifier.weight(1f))
-                    StatBlock(totals.carbsG?.let { "${it.fmt()} g" } ?: "—", "carbs", Modifier.weight(1f))
-                    StatBlock(totals.fatG?.let { "${it.fmt()} g" } ?: "—", "fat", Modifier.weight(1f))
+                    StatBlock(totals.calories?.toString() ?: "None", "kcal", Modifier.weight(1f))
+                    StatBlock(totals.carbsG?.let { "${it.fmt()} g" } ?: "None", "carbs", Modifier.weight(1f))
+                    StatBlock(totals.fatG?.let { "${it.fmt()} g" } ?: "None", "fat", Modifier.weight(1f))
                 }
             }
         }
@@ -140,7 +140,7 @@ fun NutritionScreen(onBack: () -> Unit) {
                         Text(e.name, style = MaterialTheme.typography.titleMedium)
                         Text(
                             listOfNotNull(e.calories?.let { "$it kcal" }, e.proteinG?.let { "P ${it.fmt()} g" }, e.carbsG?.let { "C ${it.fmt()} g" }, e.fatG?.let { "F ${it.fmt()} g" })
-                                .joinToString(" · ").ifBlank { "No values entered" },
+                                .joinToString(", ").ifBlank { "No values entered" },
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
