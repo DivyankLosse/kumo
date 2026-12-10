@@ -287,7 +287,7 @@ private fun FocusCelebration(d: FocusPhase.Done, onDone: () -> Unit, onAgain: ()
     val burst = remember { Animatable(if (reduce) 1f else 0f) }
     val primary = MaterialTheme.colorScheme.primary
     LaunchedEffect(Unit) {
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         if (!reduce && d.completed) burst.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 260f))
     }
     val actualMin = d.actualSec / 60

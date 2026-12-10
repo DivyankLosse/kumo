@@ -1,5 +1,8 @@
 package com.ascend.app.ui.screens
 
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.ascend.app.ui.components.pressScale
 import androidx.compose.foundation.combinedClickable
 
 import com.ascend.app.ui.theme.Motion
@@ -373,7 +376,8 @@ private fun TimelineRow(
     var menu by remember { mutableStateOf(false) }
     // Capsule height follows duration, so a 2 h block visibly outweighs a 15 min one.
     val capsule = (Metrics.duration(t) * 0.9f).dp.coerceIn(56.dp, 200.dp)
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).combinedClickable(onClickLabel = "Edit ${t.title}", onLongClickLabel = "More actions", onLongClick = { menu = true }, onClick = onEdit)) {
+    val rowPress = remember { MutableInteractionSource() }
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).pressScale(rowPress, 0.98f).combinedClickable(interactionSource = rowPress, indication = ripple(), onClickLabel = "Edit ${t.title}", onLongClickLabel = "More actions", onLongClick = { menu = true }, onClick = onEdit)) {
         Column(Modifier.width(48.dp).padding(top = 6.dp)) {
             Text(ScheduleRules.format(t.startMin), style = MaterialTheme.typography.labelMedium, color = if (isNow) color else MaterialTheme.colorScheme.onSurfaceVariant)
         }

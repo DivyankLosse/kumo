@@ -1,5 +1,8 @@
 package com.ascend.app.ui.screens
 
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.ascend.app.ui.components.pressScale
 import com.ascend.app.ui.components.RollingText
 import androidx.compose.foundation.verticalScroll
 
@@ -430,7 +433,8 @@ private fun BudgetRow(cat: MoneyCategoryEntity, spent: Long, overPace: Boolean, 
     val colors = LocalCategoryColors.current
     val limit = cat.monthlyLimitMinor
     val bar = if (overPace || (limit != null && spent > limit)) colors.moneyDown else MaterialTheme.colorScheme.primary
-    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(onClickLabel = "Set limit for ${cat.name}", onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+    val press1 = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).pressScale(press1).clickable(interactionSource = press1, indication = ripple(), onClickLabel = "Set limit for ${cat.name}", onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
         Icon(moneyIcon(cat.iconKey), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Row {
@@ -452,7 +456,8 @@ private fun BudgetRow(cat: MoneyCategoryEntity, spent: Long, overPace: Boolean, 
 private fun TransactionRow(t: MoneyTransactionEntity, cat: MoneyCategoryEntity?, modifier: Modifier, onClick: () -> Unit) {
     val colors = LocalCategoryColors.current
     val income = t.type == MoneyType.INCOME
-    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+    val press2 = remember { MutableInteractionSource() }
+    Row(modifier.fillMaxWidth().heightIn(min = 56.dp).pressScale(press2).clickable(interactionSource = press2, indication = ripple(), onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
             Icon(moneyIcon(cat?.iconKey ?: ""), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
@@ -474,7 +479,8 @@ private fun TransactionRow(t: MoneyTransactionEntity, cat: MoneyCategoryEntity?,
 
 @Composable
 private fun ListRow(icon: ImageVector, title: String, sub: String, trailing: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+    val press3 = remember { MutableInteractionSource() }
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).pressScale(press3).clickable(interactionSource = press3, indication = ripple(), onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
@@ -487,7 +493,8 @@ private fun ListRow(icon: ImageVector, title: String, sub: String, trailing: Str
 @Composable
 private fun GoalRow(g: SavingsGoalEntity, onAdd: () -> Unit, onEdit: () -> Unit) {
     val pct = if (g.targetMinor > 0) g.savedMinor / g.targetMinor.toFloat() else 0f
-    Column(Modifier.fillMaxWidth().clickable(onClick = onEdit).padding(vertical = 10.dp).animateContentSize()) {
+    val press4 = remember { MutableInteractionSource() }
+    Column(Modifier.fillMaxWidth().pressScale(press4).clickable(interactionSource = press4, indication = ripple(), onClick = onEdit).padding(vertical = 10.dp).animateContentSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(g.name, style = MaterialTheme.typography.titleMedium)

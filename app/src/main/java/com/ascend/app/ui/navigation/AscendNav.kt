@@ -1,6 +1,6 @@
 package com.ascend.app.ui.navigation
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -130,20 +130,18 @@ fun AscendRoot(widthClass: WindowWidthSizeClass) {
 private fun AscendNavHost(nav: NavHostController, modifier: Modifier) {
     val reduce = LocalReduceMotion.current
     val tabRoutes = Tab.entries.map { it.route }.toSet()
-    val dur = if (reduce) 0 else 260
-    val exitDur = if (reduce) 0 else 200
     NavHost(
         nav, startDestination = Tab.HOME.route, modifier = modifier,
         enterTransition = {
             if (targetState.destination.route in tabRoutes && initialState.destination.route in tabRoutes) {
-                fadeIn(tween(if (reduce) 0 else 180, delayMillis = if (reduce) 0 else 40)) + scaleIn(tween(if (reduce) 0 else 180), initialScale = 0.98f)
+                if (reduce) fadeIn(tween(0)) else fadeIn(spring(dampingRatio = 1f, stiffness = 450f)) + scaleIn(spring(dampingRatio = 1f, stiffness = 450f), initialScale = 0.98f)
             } else {
-                slideInHorizontally(tween(dur, easing = FastOutSlowInEasing)) { it / 6 } + fadeIn(tween(dur))
+                if (reduce) fadeIn(tween(0)) else slideInHorizontally(spring(dampingRatio = 1f, stiffness = 400f)) { it / 6 } + fadeIn(spring(dampingRatio = 1f, stiffness = 400f))
             }
         },
         exitTransition = { fadeOut(tween(if (reduce) 0 else 120)) },
         popEnterTransition = { fadeIn(tween(if (reduce) 0 else 220)) },
-        popExitTransition = { slideOutHorizontally(tween(exitDur, easing = FastOutSlowInEasing)) { it / 6 } + fadeOut(tween(exitDur)) },
+        popExitTransition = { if (reduce) fadeOut(tween(0)) else slideOutHorizontally(spring(dampingRatio = 1f, stiffness = 450f)) { it / 6 } + fadeOut(spring(dampingRatio = 1f, stiffness = 450f)) },
     ) {
         val back: () -> Unit = { nav.popBackStack() }
         val go: (String) -> Unit = { nav.navigate(it) }

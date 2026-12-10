@@ -1,5 +1,6 @@
 package com.ascend.app.ui.screens
 
+import com.ascend.app.ui.components.SquircleShape
 import kotlinx.coroutines.launch
 
 import com.ascend.app.ui.components.QuickAddBar
@@ -302,7 +303,7 @@ private fun NextUpHero(tasks: List<PlannedTaskEntity>, nowMin: Int, onToggle: (P
     val cat = next?.let { Category.of(it.category) }
     val accent = cat?.let { LocalCategoryColors.current.of(it) } ?: MaterialTheme.colorScheme.primary
     Surface(
-        shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.primary,
+        shape = SquircleShape(32.dp), color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
     ) {
         Column(Modifier.padding(22.dp)) {
